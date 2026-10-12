@@ -1,3 +1,4 @@
+import { createElement } from "react";
 // YouTubeExtension.ts
 import { mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
 import { PenstackYouTubeEmbed } from "@/src/app/components/Renderers/YoutubeEmbedRenderer";
@@ -40,7 +41,7 @@ export const PenstackYouTubeExtension = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(PenstackYouTubeEmbed);
+    return ReactNodeViewRenderer((props) => createElement(PenstackYouTubeEmbed, props));
   },
 
   addCommands() {

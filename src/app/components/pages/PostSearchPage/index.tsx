@@ -21,7 +21,7 @@ import {
 import { LuSearch } from "react-icons/lu";
 import { useSearchResults } from "@/src/hooks/usePostsSearch";
 import PostCard from "../../../../themes/smooth-land/PostCard";
-import { useCallback } from "react";
+import { useMemo } from "react";
 import debounce from "lodash/debounce";
 import { useCategories } from "@/src/hooks/useCategories";
 import NewPostCard from "../../../../themes/raised-land/NewPostCard";
@@ -64,19 +64,20 @@ const SearchResults = () => {
   };
 
   const handleCategorySelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setQueryParam({ category: e.target.value });
+    setQueryParam({ category: e.target.value, page: 1 });
   };
   const handleSortSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setQueryParam({ sortBy: e.target.value as (typeof sortByOptions)[number] });
+    setQueryParam({ sortBy: e.target.value as (typeof sortByOptions)[number], page: 1 });
   };
-  const debouncedSearchQuery = useCallback(
-    debounce((value: string) => {
-      setQueryParam({ q: value });
+  const debouncedSearchQuery = useMemo(
+    () => debounce((value: string) => {
+      if (value !== queryParams.q) setQueryParam({ q: value, page: 1 });
     }, 1000),
-    []
+    [setQueryParam, queryParams.q]
   );
   useEffect(() => {
     debouncedSearchQuery(searchInputValue);
+    return () => debouncedSearchQuery.cancel();
   }, [debouncedSearchQuery, searchInputValue]);
   return (
     <Box minH="calc(100vh - 180px)">

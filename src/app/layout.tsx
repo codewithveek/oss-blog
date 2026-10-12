@@ -14,7 +14,6 @@ import { objectToQueryParams } from "../utils";
 
 type Props = {
   params: { slug?: string } & Record<string, string | string[] | undefined>;
-  searchParams: { [key: string]: string | string[] | undefined };
 };
 export async function generateMetadata(
   _: Props,

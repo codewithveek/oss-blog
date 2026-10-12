@@ -10,8 +10,15 @@ export async function GET(
 ) {
   try {
     const { searchParams } = new URL(request.url);
-    const page = Number(searchParams.get("page")) || 1;
-    const limit = Number(searchParams.get("limit")) || 10;
+    const page = Number(searchParams.get("page") ?? "1");
+    const limit = Number(searchParams.get("limit") ?? "10");
+    if (
+      !Number.isSafeInteger(page) || page < 1 ||
+      !Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+      !Number.isSafeInteger((page - 1) * limit)
+    ) {
+      return NextResponse.json({ error: "Invalid pagination" }, { status: 400 });
+    }
     const offset = (page - 1) * limit;
 
     const post = await db.query.posts.findFirst({
@@ -20,33 +27,30 @@ export async function GET(
           eq(posts.slug, params.slugOrPostId),
           eq(posts.post_id, params.slugOrPostId)
         ),
-      with: {
-        comments: {
-          limit,
-          //   offset,
-          orderBy: (comments, { desc }) => [desc(comments.created_at)],
-          columns: {
-            content: true,
-            created_at: true,
-            id: true,
-            post_id: true,
-          },
-          with: {
-            author: {
-              columns: {
-                name: true,
-                avatar: true,
-                username: true,
-              },
-            },
-          },
-        },
-      },
+      columns: { id: true },
     });
 
     if (!post) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }
+
+    const postComments = await db.query.comments.findMany({
+      where: eq(comments.post_id, post.id),
+      limit,
+      offset,
+      orderBy: (comments, { desc }) => [desc(comments.created_at), desc(comments.id)],
+      columns: {
+        content: true,
+        created_at: true,
+        id: true,
+        post_id: true,
+      },
+      with: {
+        author: {
+          columns: { name: true, avatar: true, username: true },
+        },
+      },
+    });
 
     const totalComments = await db
       .select({ count: sql<number>`count(*)` })
@@ -57,7 +61,7 @@ export async function GET(
     const totalPages = Math.ceil(total / limit);
 
     return NextResponse.json({
-      data: post?.comments,
+      data: postComments,
       meta: {
         page,
         totalPages,
