@@ -16,7 +16,7 @@ import {
   JWTEncodeParams,
 } from "next-auth/jwt";
 import { TPermissions, UserInsert } from "@/src/types";
-import { getUser, getUserWithPermissions } from "../queries/get-user";
+import { getUserWithPermissions } from "../queries/get-user";
 
 interface CustomUser extends User {
   id: string;
@@ -249,12 +249,18 @@ const authOptions: AuthOptions = {
 
     async jwt({ token, user, account }) {
       if (user) {
+        const databaseUser = user.email
+          ? await getUserWithPermissions(user.email, false)
+          : undefined;
+        if (!databaseUser?.auth_id) {
+          throw new Error("Account not found");
+        }
         return {
           ...token,
-          id: user.id || (token.sub as string),
-          role_id: (user as CustomUser).role_id,
-          permissions: (user as CustomUser).permissions || [],
-          auth_type: (user as CustomUser).auth_type,
+          id: databaseUser.auth_id,
+          role_id: databaseUser.role_id,
+          permissions: databaseUser.permissions,
+          auth_type: databaseUser.auth_type,
         };
       }
       return token;

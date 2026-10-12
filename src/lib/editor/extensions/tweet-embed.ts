@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
 import { PenstackTwitterEmbed } from "@/src/app/components/Renderers/TwitterEmbedRenderer";
 
@@ -41,7 +42,7 @@ export const PenstackTwitterExtension = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(PenstackTwitterEmbed);
+    return ReactNodeViewRenderer((props) => createElement(PenstackTwitterEmbed, props));
   },
 
   addCommands() {

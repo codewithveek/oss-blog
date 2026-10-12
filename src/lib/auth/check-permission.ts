@@ -28,7 +28,7 @@ export async function checkPermission<T = NextResponse>(
   }
 
   const userPermissions = await getUserPermissions(session.user.email);
-  if (isOwner) return handler();
+  if (isOwner) return handler(session.user);
   if (!userPermissions.includes(requiredPermission)) {
     if (isServerComp) throw new Error("Forbidden");
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });

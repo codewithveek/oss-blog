@@ -136,8 +136,8 @@ export async function DELETE(
           .where(
             or(eq(posts.slug, slugOrPostId), eq(posts.post_id, slugOrPostId))
           );
-        revalidateTag("getPost");
-        revalidateTag("getPlainPost");
+        revalidateTag("getPostWithCache");
+        revalidateTag("getPlainPostWithCache");
         return NextResponse.json(
           {
             message: "Post deleted successfully",

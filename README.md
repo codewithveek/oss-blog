@@ -53,7 +53,7 @@ cd penstack-blog
 2. Install dependencies:
 
 ```bash
-npm install
+pnpm install --frozen-lockfile
 ```
 
 3. Set up your environment variables:
@@ -65,7 +65,7 @@ cp .env.example .env
 4. Initialize the database:
 
 ```bash
-npm run db:setup
+npm run db:init
 ```
 
 5. Start the development server:
@@ -86,7 +86,7 @@ npm run db:migrate  # Run migrations
 npm run db:gen      # Generate migration files
 npm run db:create   # Create database
 npm run db:seeds    # Seed initial data
-npm run db:setup    # Complete setup
+npm run db:init    # Complete setup
 ```
 
 ## 🔐 Security
@@ -195,3 +195,31 @@ For more detailed deployment instructions, refer to:
 - [Next.js Deployment Documentation](https://nextjs.org/docs/deployment)
 - [Vercel Documentation](https://vercel.com/docs)
 - [Netlify Documentation](https://docs.netlify.com/)
+
+## Maintenance checks
+
+Use pnpm 9.15.9 (specified in `package.json`) to preserve the lockfile.
+
+```bash
+pnpm test
+pnpm typecheck
+pnpm lint
+pnpm build
+pnpm audit
+```
+
+The production build needs the configured database running and any local database
+CA certificate available through `NODE_EXTRA_CA_CERTS`.
+
+Next.js remains on 14.2.35 and TipTap remains on 2.27.3 to preserve the existing
+application APIs. Some security advisories require newer major versions; these
+updates do not make the dependency audit clean. Plan a separate, tested migration
+to supported Next.js and TipTap versions. Patched transitive dependencies are
+specified in `pnpm.overrides`. React Icons remains on 5.2.1 because newer releases
+remove icon exports used by this UI.
+
+The maintenance audit decreased from 167 findings to 27, including two remaining
+critical Next.js advisories. Their reported fixes require Next.js 15.5.24 or newer;
+the TipTap advisory requires 3.30.4 or newer. Remaining tooling advisories involve
+Drizzle Kit's transitive esbuild and Tailwind/ESLint's braces and selector parser.
+There is no patched braces version reported by the audit.

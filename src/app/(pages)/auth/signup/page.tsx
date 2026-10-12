@@ -1,5 +1,5 @@
 import SignUp from "@/src/app/components/Auth/SignUp";
-import { getSession } from "next-auth/react";
+import { getSession } from "@/src/lib/auth/next-auth";
 import { redirect } from "next/navigation";
 
 export default async function Page() {

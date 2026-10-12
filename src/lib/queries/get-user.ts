@@ -53,11 +53,10 @@ export const getUserWithPermissions = unstable_cache(
         },
       },
     });
-    let userPermissions;
-    if (!user?.role) userPermissions = [];
+    if (!user) return undefined;
 
-    userPermissions = Array.from(
-      new Set(user?.role.permissions.map((rp) => rp.permission.name))
+    const userPermissions = Array.from(
+      new Set(user.role?.permissions.map((rp) => rp.permission.name) || [])
     );
     return {
       ...user,

@@ -4,7 +4,7 @@ export default withAuth({
   callbacks: {
     authorized: ({ token }) => {
       if (!token) return false;
-      return token.permissions.includes("dashboard:access");
+      return Array.isArray(token.permissions) && token.permissions.includes("dashboard:access");
     },
   },
 

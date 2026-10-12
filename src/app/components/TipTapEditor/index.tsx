@@ -56,6 +56,7 @@ function TipTapEditor({
     [onUpdate, setEditorContent]
   );
   const editor = useEditor({
+    immediatelyRender: false,
     editorProps: { attributes: { class: "penstack-post-editor" } },
     enablePasteRules: true,
     extensions: extensions,

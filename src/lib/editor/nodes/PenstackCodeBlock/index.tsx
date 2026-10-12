@@ -32,7 +32,7 @@ export const PenstackCodeblockComponent: React.FC<
 }) => {
   const languages = useMemo(
     () => extension.options.lowlight.listLanguages(),
-    []
+    [extension.options.lowlight]
   );
   const heights = useMemo(
     () => ({

@@ -1,5 +1,5 @@
 import { Link } from "@chakra-ui/next-js";
-import { As, Heading } from "@chakra-ui/react";
+import { Heading } from "@chakra-ui/react";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { memo, PropsWithChildren, ReactNode, useMemo } from "react";
 
@@ -58,7 +58,7 @@ export const PenstackHeadingsRenderer: React.FC<HeadingsRendererProps> = memo(
     const heading = (
       <Heading
         {...node?.attrs}
-        as={("h" + node?.attrs?.level) as As}
+        as={("h" + node?.attrs?.level) as "h1" | "h2" | "h3" | "h4" | "h5" | "h6"}
         {...styles[("h" + node?.attrs?.level) as any]}
       >
         {isEditing ? node?.firstChild?.text : content}

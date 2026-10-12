@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  await checkPermission({ requiredPermission: "posts:create" }, async () => {
+  return await checkPermission({ requiredPermission: "posts:create" }, async () => {
     const {
       title,
       content,

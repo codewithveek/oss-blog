@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { PenstackHeadingsRenderer } from "@/src/app/components/Renderers/HeadingsRenderer";
 import { generateSlug } from "@/src/utils";
 import Heading from "@tiptap/extension-heading";
@@ -39,7 +40,7 @@ export const PenstackHeadingExtension = Heading.extend({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(PenstackHeadingsRenderer);
+    return ReactNodeViewRenderer((props) => createElement(PenstackHeadingsRenderer, props));
   },
 
   addAttributes() {
