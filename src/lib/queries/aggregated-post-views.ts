@@ -9,12 +9,11 @@ export const getAggregatedPostViews = async (
   endDate?: Date,
   postId?: number
 ) => {
-  // First, create the date expression to ensure consistency
   const dateExpr = sql<Date>`DATE(${postViews.viewed_at})`;
 
   const query = db
     .select({
-      viewed_date: dateExpr, // Use the same date expression
+      viewed_date: dateExpr,
       total_views: sql<number>`count(*)`,
       unique_views: sql<number>`count(distinct case 
         when ${postViews.user_id} is not null then ${postViews.user_id}
@@ -30,8 +29,8 @@ export const getAggregatedPostViews = async (
         between(dateExpr, startDate, endDate || new Date())
       )
     )
-    .groupBy(postViews.viewed_at) // Use the same date expression
-    .orderBy(postViews.viewed_at); // Use the same date expression
+    .groupBy(postViews.viewed_at)
+    .orderBy(postViews.viewed_at);
   const data = await query;
 
   return mergeViewsByDate(data);

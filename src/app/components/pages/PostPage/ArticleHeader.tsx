@@ -50,7 +50,6 @@ export const ArticleHeader: React.FC<ArticleHeaderProps> = ({ post }) => {
           as="h1"
           mb={2}
           size={{ base: "xl", sm: "2xl", md: "3xl" }}
-          // lineHeight={"1"}
           fontWeight={700}
           textAlign={{ base: "left", md: "center" }}
         >

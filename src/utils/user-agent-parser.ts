@@ -8,7 +8,7 @@ export const parseUserAgent = (userAgent: string) => {
 
   return {
     device: {
-      type: device.type || "desktop", // mobile, tablet, desktop
+      type: device.type || "desktop",
       model: device.model,
       vendor: device.vendor,
     },

@@ -6,20 +6,17 @@ import { calculatePercentageDifference } from "@/src/utils";
 
 export async function GET() {
   try {
-    // Get total posts count
     const totalPosts = await db
       .select({ count: count() })
       .from(posts)
       .where(inArray(posts.status, ["published", "draft"]));
 
-    // Calculate date ranges
     const now = new Date();
     const oneWeekAgo = new Date(now);
     oneWeekAgo.setDate(now.getDate() - 7);
     const twoWeeksAgo = new Date(now);
     twoWeeksAgo.setDate(now.getDate() - 14);
 
-    // Get posts count for current week
     const currentWeekPosts = await db
       .select({ count: count() })
       .from(posts)
@@ -31,7 +28,6 @@ export async function GET() {
         )
       );
 
-    // Get posts count for previous week
     const previousWeekPosts = await db
       .select({ count: count() })
       .from(posts)

@@ -41,7 +41,7 @@ export const posts = mysqlTable(
       "public"
     ),
     category_id: int("category_id"),
-    is_sticky: boolean("is_sticky").default(false), // For pinned posts
+    is_sticky: boolean("is_sticky").default(false),
     reading_time: int("reading_time"),
     allow_comments: boolean("allow_comments").default(false),
     send_newsletter: boolean("send_newsletter").default(true),

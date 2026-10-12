@@ -13,7 +13,7 @@ import { LuHeart, LuMessageCircle, LuFlag } from "react-icons/lu";
 import { formatDate } from "@/src/utils";
 
 interface CommentCardProps {
-  comment: any; // Replace with proper comment type
+  comment: any;
 }
 
 export const CommentCard: React.FC<CommentCardProps> = ({ comment }) => {
@@ -23,10 +23,6 @@ export const CommentCard: React.FC<CommentCardProps> = ({ comment }) => {
   return (
     <Box
       p={2}
-      // borderRadius="xl"
-      // border="1px solid"
-      // borderColor={borderColor}
-      // bg={bgColor}
     >
       <HStack spacing={3} align="start">
         <Avatar

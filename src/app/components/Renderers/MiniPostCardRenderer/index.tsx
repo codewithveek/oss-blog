@@ -105,11 +105,8 @@ export const MiniPostCardRenderer: React.FC<MiniPostCardProps> = memo(
     return (
       <Card
         p={4}
-        // rounded="md"
-        // bg={bgColor}
         my={4}
         maxW={600}
-        // variant={"outline"}
       >
         <VStack align="stretch" spacing={3} divider={<StackDivider />}>
           {!isEditing && node?.attrs?.customTitle && (

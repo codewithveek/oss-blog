@@ -16,7 +16,6 @@ export async function POST(req: NextRequest) {
   try {
     const payload = await verifyWebhookSignature(req);
 
-    // Find associated newsletter and subscriber
     const [newsletter] = await db
       .select()
       .from(newsletters)
@@ -43,7 +42,6 @@ export async function POST(req: NextRequest) {
       event_data: payload.data,
     });
 
-    // Handle specific events
     switch (payload.type) {
       case "email.bounced":
       case "email.complained":

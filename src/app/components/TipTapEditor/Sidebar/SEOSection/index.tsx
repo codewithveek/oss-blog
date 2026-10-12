@@ -1,4 +1,3 @@
-// SEOSection.tsx
 import {
   Stack,
   FormControl,

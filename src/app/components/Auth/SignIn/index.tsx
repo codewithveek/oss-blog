@@ -34,7 +34,7 @@ import { LuEye, LuEyeOff } from "react-icons/lu";
 import { Link } from "@chakra-ui/next-js";
 
 export default function SignIn() {
-  
+
   return (
     <PageWrapper>
       <SignInComponent/>

@@ -1,4 +1,3 @@
-// TableOfContents.ts
 import { JSONContent, Node, mergeAttributes } from "@tiptap/core";
 
 export interface TableOfContentsOptions {
@@ -53,7 +52,6 @@ export const TableOfContents = Node.create<TableOfContentsOptions>({
       insertTableOfContents:
         () =>
         ({ editor, commands }) => {
-          // First, collect all headings in a flat array
           const flatHeadings: HeadingItem[] = [];
           editor.state.doc.descendants((node: any, pos: number) => {
             if (
@@ -71,7 +69,6 @@ export const TableOfContents = Node.create<TableOfContentsOptions>({
             }
           });
 
-          // Convert flat array to nested structure
           const buildNestedHeadings = (
             headings: HeadingItem[]
           ): HeadingItem[] => {
@@ -104,7 +101,6 @@ export const TableOfContents = Node.create<TableOfContentsOptions>({
 
           const nestedHeadings = buildNestedHeadings(flatHeadings);
 
-          // Create nested bullet list nodes
           const createTocContent = (items: HeadingItem[]): JSONContent[] => {
             if (!items.length) return [];
 

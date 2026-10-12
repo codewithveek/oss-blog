@@ -81,14 +81,11 @@ function TipTapEditor({
           <MenuBar editor={editor} />
           <ContentArea editor={editor} />
 
-          {/* <FloatingMenu editor={editor}>
-            <MenuBar editor={editor} />
-          </FloatingMenu> */}
         </EditorWrapper>
         <Hide below="lg">
           <SidebarContent />
         </Hide>
-        {/* <Box display={{ base: "none", lg: "block" }} maxW={320}></Box> */}
+
       </Flex>
     </>
   );

@@ -13,7 +13,6 @@ import {
 } from "../../db/schemas";
 import { db } from "@/src/db";
 
-// Helper function to get base published posts query
 export const getPublishedPostsQuery = () => {
   return and(
     eq(posts.status, "published"),
@@ -22,7 +21,6 @@ export const getPublishedPostsQuery = () => {
   );
 };
 
-// 1. Engagement-based featuring
 export const getEngagementBasedFeaturedPosts = async (
   db: any,
   daysAgo = 1,
@@ -75,7 +73,6 @@ export const getEngagementBasedFeaturedPosts = async (
   }
 };
 
-// 2. Category-based featuring with rotation
 export const getCategoryBasedFeaturedPosts = async (
   db: any,
   postsPerCategory = 2
@@ -103,7 +100,6 @@ export const getCategoryBasedFeaturedPosts = async (
     .having(sql`categoryRank <= ${postsPerCategory}`);
 };
 
-// 3. Reaction-weighted featuring
 export const getReactionWeightedFeaturedPosts = async (
   db: any,
   daysAgo = 30,
@@ -142,7 +138,6 @@ export const getReactionWeightedFeaturedPosts = async (
     .limit(limit);
 };
 
-// 4. Combined metrics featuring
 export const getCombinedMetricsFeaturedPosts = async (db: any, limit = 10) => {
   return await db
     .select({
@@ -184,7 +179,6 @@ export const getCombinedMetricsFeaturedPosts = async (db: any, limit = 10) => {
     .limit(limit);
 };
 
-// 5. Tag-based featuring
 export const getTagBasedFeaturedPosts = async (db: any, limit = 5) => {
   const popularTags = db
     .select({
@@ -216,7 +210,6 @@ export const getTagBasedFeaturedPosts = async (db: any, limit = 5) => {
     .limit(limit);
 };
 
-// Usage example:
 export const getFeaturedPosts = async (db: any) => {
   const [
     engagementBased,

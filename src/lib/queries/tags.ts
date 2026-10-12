@@ -27,7 +27,6 @@ export const queryTagsWithFilters = unstable_cache(
       : "desc";
 
     try {
-      // Base query for tags with post count
       const tagsWithCount = db.$with("tagsWithCount").as(
         db
           .select({
@@ -41,7 +40,6 @@ export const queryTagsWithFilters = unstable_cache(
           .groupBy(tags.id)
       );
 
-      // Get total count
       const filteredTags = hasPostsOnly
         ? db
             .with(tagsWithCount)
@@ -52,7 +50,6 @@ export const queryTagsWithFilters = unstable_cache(
 
       const total = await filteredTags.execute();
 
-      // Get paginated results
       const results = await db
         .with(tagsWithCount)
         .select()

@@ -29,7 +29,7 @@ const AuthorPage = ({ username }: { username: string }) => {
     <PageWrapper>
       <Box minH="100vh" bg={bgColor} py={12} mb={8}>
         <Container maxW="7xl">
-          {/* Author Profile Section */}
+
           {isAuthorLoading ? (
             <Card mb={12} h={200}>
               <Stack align={"center"} h="full" justify="center">
@@ -82,60 +82,6 @@ const AuthorPage = ({ username }: { username: string }) => {
                       {author?.bio}
                     </Text>
 
-                    {/* <HStack
-                spacing={4}
-                wrap="wrap"
-                justify={{ base: "center", md: "start" }}
-                >
-                <Link
-                  isExternal
-                  href={`https://twitter.com/${author?.socials?.twitter}`}
-                  display="flex"
-                  alignItems="center"
-                  gap={2}
-                  color={textColor}
-                  _hover={{ color: "brand.500" }}
-                  >
-                  <LuTwitter size={20} />
-                  <Text>{author?.socials?.twitter}</Text>
-                  </Link>
-                  <Link
-                  isExternal
-                  href={`https://github.com/${author?.socials?.github}`}
-                  display="flex"
-                  alignItems="center"
-                  gap={2}
-                  color={textColor}
-                  _hover={{ color: "brand.500" }}
-                  >
-                  <LuGithub size={20} />
-                  <Text>{author?.socials?.github}</Text>
-                  </Link>
-                  <Link
-                  isExternal
-                  href={`mailto:${author?.socials?.email}`}
-                  display="flex"
-                  alignItems="center"
-                  gap={2}
-                  color={textColor}
-                  _hover={{ color: "brand.500" }}
-                  >
-                  <LuMail size={20} />
-                  <Text>{author?.socials?.email}</Text>
-                  </Link>
-                  <Link
-                  isExternal
-                  href={`https://${author?.socials?.website}`}
-                  display="flex"
-                  alignItems="center"
-                  gap={2}
-                  color={textColor}
-                  _hover={{ color: "brand.500" }}
-                  >
-                  <LuLink size={20} />
-                  <Text>{author?.socials?.website}</Text>
-                  </Link>
-                  </HStack> */}
                   </VStack>
                 </Flex>
               </CardBody>

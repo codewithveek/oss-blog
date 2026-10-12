@@ -23,7 +23,6 @@ import { MarkdownPasteExtension } from "./markdown-paste";
 import { PenstackHeadingExtension } from "./heading";
 import { TableOfContents } from "./table-of-content";
 
-
 export const extensions = [
   StarterKit.configure({
     heading: false,

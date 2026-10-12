@@ -66,7 +66,7 @@ const FilePreview = ({
             preload="metadata"
             src={file.url}
           >
-            {/* <source src={file.url} type={file.mime_type || ""} /> */}
+
             Your browser does not support the video tag.
           </video>
         );

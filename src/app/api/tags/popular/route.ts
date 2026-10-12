@@ -5,7 +5,6 @@ import { eq, sql, desc } from "drizzle-orm";
 
 export async function GET(request: NextRequest) {
   try {
-    // Get query parameters for limit
     const searchParams = request.nextUrl.searchParams;
     const limit = parseInt(searchParams.get("limit") || "10");
 

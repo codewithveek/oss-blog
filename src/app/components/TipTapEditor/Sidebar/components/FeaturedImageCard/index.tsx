@@ -107,7 +107,6 @@ export const FeaturedImageCard = () => {
           variant={"ghost"}
           rounded="full"
           leftIcon={!featuredImage?.url ? <LuPlus size={18} /> : undefined}
-          // w="full"
         >
           <Text as="span">
             {featuredImage?.url ? "Change image" : "Add featured image"}

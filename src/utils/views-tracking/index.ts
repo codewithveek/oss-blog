@@ -48,7 +48,6 @@ export const trackPostView = async ({
       referrer: referrer,
     });
 
-    // Always update analytics for the session
     const existingAnalytics = await tx.query.postViewAnalytics.findFirst({
       where: and(
         eq(postViewAnalytics.post_id, postId),
@@ -57,7 +56,6 @@ export const trackPostView = async ({
     });
 
     if (existingAnalytics) {
-      // Update existing analytics record
       await tx
         .update(postViewAnalytics)
         .set({
@@ -70,7 +68,6 @@ export const trackPostView = async ({
           )
         );
     } else {
-      // Insert new analytics record
       await tx.insert(postViewAnalytics).values({
         post_id: postId,
         user_id: userId,
@@ -108,22 +105,4 @@ export const updateDailyStats = async (postId: number) => {
     anonymousViews: number;
   };
 
-  // await db
-  //   .insert(postViewStats)
-  //   .values({
-  //     post_id: postId,
-  //     view_date: new Date(today),
-  //     total_views: stats.totalViews,
-  //     unique_views: stats.uniqueViews,
-  //     registered_user_views: stats.registeredViews,
-  //     anonymous_views: stats.anonymousViews,
-  //   })
-  //   .onDuplicateKeyUpdate({
-  //     set: {
-  //       total_views: stats.totalViews,
-  //       unique_views: stats.uniqueViews,
-  //       registered_user_views: stats.registeredViews,
-  //       anonymous_views: stats.anonymousViews,
-  //     },
-  //   });
 };

@@ -11,7 +11,6 @@ export function useHTMLToMarkdownConverter() {
   const [markdown, setMarkdown] = useState("");
   const turndownService = useMemo(() => new TurndownService(), []);
 
-  // Add rules to handle specific HTML elements or attributes
   useEffect(() => {
     turndownService.addRule("heading", {
       filter: ["h1", "h2", "h3", "h4", "h5", "h6"],

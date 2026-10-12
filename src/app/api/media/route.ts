@@ -19,7 +19,6 @@ export async function GET(request: NextRequest) {
 
     const offset = (page - 1) * limit;
 
-    // Build where conditions
     const whereConditions = [];
     if (search) {
       whereConditions.push(ilike(medias.name, `%${search}%`));
@@ -31,7 +30,6 @@ export async function GET(request: NextRequest) {
       whereConditions.push(eq(medias.folder, folder));
     }
 
-    // Get total count
     const totalResult = await db
       .select({ count: sql<number>`count(*)` })
       .from(medias)
@@ -39,7 +37,6 @@ export async function GET(request: NextRequest) {
 
     const total = Number(totalResult[0].count);
 
-    // Get paginated results
     const results = await db
       .select()
       .from(medias)

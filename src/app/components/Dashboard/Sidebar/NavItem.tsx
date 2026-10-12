@@ -46,7 +46,6 @@ export const SidebarNavItem = ({
       fontWeight={isActive ? "500" : "400"}
       pos={"relative"}
       gap={4}
-      // pl={isMinimized ? 2 : 0}
       href={href}
       style={{ textDecoration: "none" }}
       onClick={onClose}

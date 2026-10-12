@@ -6,20 +6,17 @@ import { calculatePercentageDifference } from "@/src/utils";
 
 export async function GET() {
   try {
-    // Get total subscribers count
     const totalSubscribers = await db
       .select({ count: count() })
       .from(newsletterSubscribers)
       .where(eq(newsletterSubscribers.status, "subscribed"));
 
-    // Calculate date ranges
     const now = new Date();
     const oneWeekAgo = new Date(now);
     oneWeekAgo.setDate(now.getDate() - 7);
     const twoWeeksAgo = new Date(now);
     twoWeeksAgo.setDate(now.getDate() - 14);
 
-    // Get subscribers count for current week
     const currentWeekSubscribers = await db
       .select({ count: count() })
       .from(newsletterSubscribers)
@@ -31,7 +28,6 @@ export async function GET() {
         )
       );
 
-    // Get subscribers count for previous week
     const previousWeekSubscribers = await db
       .select({ count: count() })
       .from(newsletterSubscribers)

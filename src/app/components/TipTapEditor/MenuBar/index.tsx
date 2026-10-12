@@ -38,7 +38,6 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
   };
   const borderColorValue = useColorModeValue("gray.200", "gray.700");
   const bgColorValue = useColorModeValue("white", "gray.900");
-  // const borderBottomColorValue = useColorModeValue("gray.300", "red");
 
   if (!editor) {
     return <></>;

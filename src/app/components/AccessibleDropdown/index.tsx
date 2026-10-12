@@ -207,11 +207,7 @@ function AccessibleDropdown<T extends Option | EditorActionItem>({
                 onClick={() => handleSelect(option)}
                 onMouseEnter={() => setActiveIndex(index)}
               >
-                {/* color={item?.active(editor) ? activeTextColorValue : undefined}
-              bg={item?.active(editor) ? "brand.500" : undefined}
-              icon={React.createElement(item.icon, { size: 20 })}
-              rounded="xl"
-            > */}
+
                 <HStack flexShrink={0}>
                   {option?.icon &&
                     React.createElement(option.icon, { size: 20 })}

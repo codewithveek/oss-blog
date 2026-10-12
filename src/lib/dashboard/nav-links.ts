@@ -29,7 +29,7 @@ export const processedNavLinksWithIcons = (
 ) =>
   navLinks.map((link) => ({
     ...link,
-    icon: iconMap[link.iconName as keyof typeof iconMap], // Convert string to component
+    icon: iconMap[link.iconName as keyof typeof iconMap],
     children: link.children
       ? link.children.map((child) => ({
           ...child,
@@ -50,8 +50,6 @@ const routePermissions = {
   "/dashboard/newletters": DASH_NAV_PERMISSIONS.VIEW_NEWSLETTERS,
   "/dashboard/taxonomies": DASH_NAV_PERMISSIONS.VIEW_DASHBOARD,
 } as const;
-
-// Navigation structure without embedded permissions
 
 export const dashboardNavLinks2: NavItemWithoutPermission[] = [
   {
@@ -115,17 +113,14 @@ export const useDashboardNavigation = (userPermissions: TPermissions[]) => {
     return links.filter((link) => {
       const permission = getRoutePermission(link.href);
 
-      // If no permission required or user has permission
       const hasPermission =
         !permission || userPermissions?.includes(permission);
 
-      // Handle children recursively
       if (link.children) {
         link.children = filterNavLinks(link.children);
         console.log({
           child: link?.children,
         });
-        // Show parent if any children are visible
         return link?.children?.length > 0 || hasPermission;
       }
 
@@ -142,15 +137,12 @@ export const getDashboardNavigation = (userPermissions: TPermissions[]) => {
     return links.filter((link) => {
       const permission = getRoutePermission(link.href);
 
-      // If no permission required or user has permission
       const hasPermission =
         !permission || userPermissions?.includes(permission);
 
-      // Handle children recursively
       if (link.children) {
         link.children = filterNavLinks(link.children);
 
-        // Show parent if any children are visible
         return link?.children?.length > 0 || hasPermission;
       }
 

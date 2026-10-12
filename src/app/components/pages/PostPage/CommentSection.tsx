@@ -35,7 +35,6 @@ export const CommentsSection = ({ post }: { post: PostSelect }) => {
   const { isOpen, onClose, onOpen } = useDisclosure();
   const highlightColor = useColorModeValue("brand.50", "brand.900");
 
-  // const bgColor = useColorModeValue("gray.50", "gray.800");
   const borderColor = useColorModeValue("gray.200", "gray.700");
   const bgColor = useColorModeValue("white", "gray.800");
   const currentUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -57,7 +56,6 @@ export const CommentsSection = ({ post }: { post: PostSelect }) => {
     queryFn: fetchComments,
   });
 
-  // Handle new comment submission
   const handleCommentSubmit = async () => {
     if (isEmpty(user)) {
       localStorage.setItem("penstack:comment", newComment);
@@ -112,7 +110,6 @@ export const CommentsSection = ({ post }: { post: PostSelect }) => {
         Comments
       </Heading>
 
-      {/* New Comment Form */}
       <Card mb={8} rounded="xl">
         <CardBody bg={bgColor}>
           <Textarea
@@ -133,7 +130,6 @@ export const CommentsSection = ({ post }: { post: PostSelect }) => {
         </CardBody>
       </Card>
 
-      {/* Comments List */}
       {!isFetching && comments?.length > 0 ? (
         <VStack align="stretch" divider={<Divider />}>
           {comments.map((comment: any) => (

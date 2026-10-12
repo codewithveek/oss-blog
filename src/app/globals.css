@@ -13,28 +13,13 @@
     text-wrap: balance;
   }
 }
-/* Webkit browsers (Chrome, Safari, newer versions of Opera) */
-/* ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-} */
 
-/* ::-webkit-scrollbar-thumb {
-  background-color: var(--chakra-colors-gray-300);
-  border-radius: 2px;
-} */
 .chakra-ui-dark ::-webkit-scrollbar-thumb {
   background-color: var(--chakra-colors-gray-600);
 }
-/* Firefox */
-/* * {
-  scrollbar-width: thin;
-  scrollbar-color: var(--chakra-colors-gray-300) transparent;
-} */
 .chakra-ui-dark * {
   scrollbar-color: var(--chakra-colors-gray-600) transparent;
 }
-/* For IE and Edge */
 * {
   -ms-overflow-style: none;
 }
@@ -74,9 +59,7 @@
   bottom: 0;
   left: -6px;
   cursor: sw-resize;
-  /* transform: rotate(45deg); */
   bottom: -6px;
-  /* transform: rotate(90deg); */
 }
 .react-resizable-handle-se {
   bottom: -6px;
@@ -87,13 +70,11 @@
   top: -6px;
   left: -6px;
   cursor: nw-resize;
-  /* transform: rotate(180deg); */
 }
 .react-resizable-handle-ne {
   top: -6px;
   right: -6px;
   cursor: ne-resize;
-  /* transform: rotate(270deg); */
 }
 .react-resizable-handle-w,
 .react-resizable-handle-e {
@@ -105,11 +86,9 @@
 }
 .react-resizable-handle-w {
   left: -14px;
-  /* transform: rotate(135deg); */
 }
 .react-resizable-handle-e {
   right: -7.2px;
-  /* transform: rotate(315deg); */
 }
 .react-resizable-handle-n,
 .react-resizable-handle-s {
@@ -121,11 +100,9 @@
 }
 .react-resizable-handle-n {
   top: -8px;
-  /* transform: rotate(225deg); */
 }
 .react-resizable-handle-s {
   bottom: -14px;
-  /* transform: rotate(45deg); */
 }
 
 .penstack-post-editor > :first-child {
@@ -140,7 +117,6 @@
     background-color: var(--chakra-colors-gray-600);
   }
 
-  /* Firefox */
   * {
     scrollbar-color: var(--chakra-colors-gray-600) transparent;
   }

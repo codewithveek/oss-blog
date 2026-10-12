@@ -15,18 +15,6 @@ export const CategoryPage = ({
   posts: any;
   categoryName: string;
 }) => {
-  // const params = useParams();
-  // const categoryName = params.slug;
-
-  // const { data: posts, isLoading } = useQuery({
-  //   queryKey: ["category-posts", categorySlug],
-  //   queryFn: async () => {
-  //     const { data } = await axios.get<{ data: PostSelect[] }>(
-  //       `/api/posts?category=${categorySlug}`
-  //     );
-  //     return data.data;
-  //   },
-  // });
 
   return (
     <PageWrapper>

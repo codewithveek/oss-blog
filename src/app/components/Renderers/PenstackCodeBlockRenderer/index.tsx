@@ -31,7 +31,6 @@ export const PenstackCodeBlockRenderer: React.FC<
         result = lowlight.highlightAuto(code);
       }
 
-      // Convert the result to React elements
       const codeElements = convertNodeToReactElements(result.children);
 
       return (
@@ -68,7 +67,6 @@ export const PenstackCodeBlockRenderer: React.FC<
         </Stack>
       );
     } catch (e) {
-      // Fallback if highlighting fails
       console.error("Error highlighting code:", e);
       return (
         <Box className="penstack-code-block">

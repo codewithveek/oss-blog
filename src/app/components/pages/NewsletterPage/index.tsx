@@ -103,7 +103,7 @@ const Testimonial = ({
 );
 
 export const NewsletterPage = ({ title }: { title?: string }) => {
- 
+
   const bgColor = useColorModeValue("gray.50", "gray.900");
   const borderColor = useColorModeValue("gray.200", "gray.700");
   const textColor = useColorModeValue("gray.600", "gray.300");

@@ -11,7 +11,6 @@ export const defaultPermalinkType: keyof typeof permalinkFormats =
   "category_and_name";
 export type PermalinkType = keyof typeof permalinkFormats;
 
-// Modify the permalink matcher to handle both patterns
 export function matchPermalink(
   url: string,
   type: PermalinkType = defaultPermalinkType,

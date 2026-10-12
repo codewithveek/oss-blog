@@ -7,8 +7,8 @@ import { revalidateTag } from "next/cache";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const page = Math.max(Number(searchParams.get("page")) || 1, 1); // Ensure minimum page is 1
-  const limit = Math.min(Number(searchParams.get("limit")) || 20, 100); // Add upper bound
+  const page = Math.max(Number(searchParams.get("page")) || 1, 1);
+  const limit = Math.min(Number(searchParams.get("limit")) || 20, 100);
   const sort = ["name", "popular"].includes(searchParams.get("sort") || "")
     ? searchParams.get("sort")
     : "name";

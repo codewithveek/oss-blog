@@ -18,27 +18,7 @@ interface FrontPageProps {
   posts?: PostSelect[];
 }
 const FrontPage: FC<FrontPageProps> = ({ featuredPost, posts }) => {
-  // const [loading, setLoading] = useState(false);
-  // const [canFetch, setCanFetch] = useState(false);
-  // const {
-  //   updateParams,
-  //   posts: clientPosts,
-  //   loading: isLoading,
-  // } = usePosts({ canFetch });
-  // const canFetchRef = useRef(false);
-  // const searchParams = useSearchParams();
-  // // const [_posts, setPosts] = useState(posts);
-  // const [category] = useQueryState("category");
-  // useEffect(() => {}, []);
-  // useEffect(() => {
-  //   if (category) {
-  //     setCanFetch(true);
 
-  //     setLoading(isLoading);
-  //     // setPosts(clientPosts);
-  //   }
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [category]);
   return (
     <PageWrapper>
       <Box mb={12}>
@@ -46,15 +26,9 @@ const FrontPage: FC<FrontPageProps> = ({ featuredPost, posts }) => {
           maxW="1440px"
           mx="auto"
           px={{ base: 2, md: 4, lg: 2 }}
-          // pt={2}
         >
           <Box px={{ base: 0, lg: 4 }}>
             <FeaturedPost post={featuredPost} />
-            {/* <Box mt={0} mb={6}>
-              <CategoryItemList
-                onChange={(category) => updateParams({ category })}
-              />
-            </Box> */}
 
             <PostsCards posts={posts} loading={false} />
 

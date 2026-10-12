@@ -27,7 +27,6 @@ export async function getOrCreateSessionId(
 
   const sessionId = generateSessionId();
 
-  // Record entry point for new session
   await recordEntryPoint(sessionId, referrer);
 
   return {

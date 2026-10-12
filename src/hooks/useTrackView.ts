@@ -6,7 +6,6 @@ export const useTrackView = (postId: number) => {
   const isTrackingRef = useRef<boolean>(false);
 
   const trackView = useCallback(async () => {
-    // Prevent concurrent tracking requests
     if (isTrackingRef.current) return;
 
     try {
@@ -35,10 +34,8 @@ export const useTrackView = (postId: number) => {
   }, [postId]);
 
   useEffect(() => {
-    // Track initial view with a slight delay to prevent duplicate entries
     const initialTrackTimeout = setTimeout(() => trackView(), 1000);
 
-    // Track on page hide/unmount
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
         trackView();

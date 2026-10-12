@@ -97,9 +97,9 @@ export const SidebarContent = () => {
           }
           footer={<ActionButtons />}
         >
-         
+
             <PublishMetadata />
-         
+
         </SectionCard>
 
         <SEOSection />

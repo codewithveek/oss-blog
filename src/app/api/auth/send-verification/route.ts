@@ -34,17 +34,9 @@ export async function POST(req: NextRequest) {
       },
       { status: 404 }
     );
-  //   if (user?.email_verified)
-  //     return NextResponse.json(
-  //       {
-  //         success: false,
-  //         message: "Email already verified",
-  //       },
-  //       { status: 400 }
-  //     );
 
   const token = crypto.randomBytes(32).toString("hex");
-  const expires = addMinutes(new Date(), 15); // 15 minutes
+  const expires = addMinutes(new Date(), 15);
 
   await db.insert(verificationTokens).values({
     user_id: user?.auth_id as string,

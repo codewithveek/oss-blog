@@ -18,7 +18,6 @@ export async function GET(req: NextRequest) {
   return await checkPermission(
     { requiredPermission: "users:read" },
     async () => {
-      // Build where conditions
       const whereConditions = [];
       if (search) {
         whereConditions.push(
@@ -31,7 +30,6 @@ export async function GET(req: NextRequest) {
       }
 
       try {
-        // Get total count
         const totalResult = await db
           .select({ count: sql<number>`count(*)` })
           .from(users)

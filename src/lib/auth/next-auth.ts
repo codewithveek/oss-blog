@@ -24,12 +24,9 @@ interface CustomUser extends User {
   auth_type: UserInsert["auth_type"];
   username: string;
   avatar: string;
-  permissions: TPermissions[]; // Added permissions property
+  permissions: TPermissions[];
 }
 
-/**
- * Normalize email to lowercase for consistent comparison
- */
 function normalizeEmail(email: string): string {
   return email.toLowerCase().trim();
 }
@@ -39,10 +36,6 @@ async function getSubscriberRoleId(): Promise<number> {
   });
   return subscriberRole?.id as number;
 }
-/**
- * Check if a user can authenticate with the given provider
- * @returns Error message string if authentication should be denied, false if allowed
- */
 function checkUserAuthType(
   user: { auth_type: string; email: string },
   provider: "google" | "github" | "credentials"
@@ -59,9 +52,6 @@ function checkUserAuthType(
   return false;
 }
 
-/**
- * Find an existing user by email across all authentication types
- */
 async function findExistingUserByEmail(email: string) {
   const normalizedEmail = normalizeEmail(email);
   return await db.query.users.findFirst({
@@ -99,7 +89,6 @@ const authOptions: AuthOptions = {
       clientId: process.env.GITHUB_ID!,
       clientSecret: process.env.GITHUB_SECRET!,
       async profile(profile) {
-        // Check if email exists before accessing it
         const email = profile.email ? normalizeEmail(profile.email) : "";
         if (!email) {
           throw new Error(
@@ -187,7 +176,6 @@ const authOptions: AuthOptions = {
       const existingUser = await findExistingUserByEmail(normalizedEmail);
 
       if (existingUser) {
-        // Check if trying to sign in with a different provider
         const authTypeCheck = checkUserAuthType(
           {
             auth_type: existingUser.auth_type as string,
@@ -200,7 +188,6 @@ const authOptions: AuthOptions = {
           throw new Error(authTypeCheck);
         }
 
-        // Check email verification for credentials login
         if (
           account?.provider === "credentials" &&
           !existingUser.email_verified
@@ -211,15 +198,12 @@ const authOptions: AuthOptions = {
         return true;
       }
 
-      // Create new user for OAuth providers
       if (!existingUser && account?.provider !== "credentials") {
         try {
-          // Check for username uniqueness before creating user
           const usernameExists = await db.query.users.findFirst({
             where: eq(users.username, (user as CustomUser).username),
           });
 
-          // Append random digits if username already exists
           let finalUsername = (user as CustomUser).username;
           if (usernameExists) {
             finalUsername = `${finalUsername}${Math.floor(Math.random() * 10000)}`;
@@ -243,7 +227,6 @@ const authOptions: AuthOptions = {
         }
       }
 
-      // User doesn't exist and trying to sign in with credentials
       throw new Error("Account not found. Please sign up.");
     },
 

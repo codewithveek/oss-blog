@@ -59,7 +59,6 @@ export const ContentRenderer: React.FC<ContentRendererProps> = memo(
             }
           }
 
-          // Handle PostCard
           if (domNode.attribs?.["data-type"] === "post-card") {
             return (
               <MiniPostCardRenderer
@@ -101,7 +100,6 @@ export const ContentRenderer: React.FC<ContentRendererProps> = memo(
             );
           }
 
-          // Handle block elements with Chakra UI components
           if (domNode.name === "p" && !domNode.parent) {
             return (
               <Text mb={4}>

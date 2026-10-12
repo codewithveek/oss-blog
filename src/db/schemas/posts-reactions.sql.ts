@@ -30,8 +30,6 @@ export const postReactions = mysqlTable(
     updated_at,
   },
   (table) => ({
-    // Unique constraint to prevent duplicate reactions of the same type
-    // (Optional: remove if you want to allow multiple reactions of the same type)
     uniqReaction: unique().on(
       table.post_id,
       table.user_id,

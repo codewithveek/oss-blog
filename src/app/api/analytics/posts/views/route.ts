@@ -10,7 +10,6 @@ export async function GET(request: NextRequest) {
       (searchParams.get("timeRange") as "7" | "30" | "60" | "90" | "all") ||
       "7";
 
-    // Calculate date range
     const endDate = new Date();
     let startDate = new Date();
 
@@ -28,14 +27,12 @@ export async function GET(request: NextRequest) {
         startDate = subDays(startDate, 90);
         break;
       case "all":
-        // For "all time", we'll fetch from the beginning
         startDate = subYears(startDate, 2);
         break;
       default:
-        startDate = subDays(startDate, 7); // Default to 7 days
+        startDate = subDays(startDate, 7);
     }
 
-    // Query for daily views
     const viewsData = await getAggregatedPostViews(startDate, endDate);
 
     return NextResponse.json(
@@ -59,7 +56,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Helper function to fill in missing dates with zero views
 function fillMissingDates(
   data: AggregatedPostViews[],
   startDate: Date,

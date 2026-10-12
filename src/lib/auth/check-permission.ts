@@ -14,7 +14,6 @@ export async function checkPermission<T = NextResponse>(
   handler: (user?: Session["user"]) => Promise<T>,
   isServerComp: boolean = false
 ) {
-  // First check if this is a public permission
   const publicPermissions = await getPublicPermissions();
   if (publicPermissions.includes(requiredPermission)) {
     return handler();

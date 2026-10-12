@@ -37,7 +37,6 @@ export default memo(function DashboardLayout({
     <NetworkAvailabiltyCheck>
       <Box
         className="home-wrap"
-        // minH="var(--chakra-vh)"
         bg={useColorModeValue("gray.100", "charcoalBlack")}
       >
         <Suspense fallback={<Loader />}>
@@ -73,7 +72,7 @@ export default memo(function DashboardLayout({
             </DrawerBody>
           </DrawerContent>
         </Drawer>
-        {/* mobilenav */}
+
         <Flex
           ml={{
             base: 0,
@@ -95,7 +94,6 @@ export default memo(function DashboardLayout({
           </Text>
         </Flex>
         <Flex flexDir={"column"} h={"var(--chakra-vh)"}>
-          {/* Dashboard Header */}
 
           <Box
             flex={1}

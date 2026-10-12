@@ -121,9 +121,6 @@ export default async function DynamicPage({ params }: PageProps) {
   const path = params.paths?.join("/") || "";
   const firstSegment = params.paths?.[0] || "";
 
-  // Skip processing if this is a known Next.js file route
-  // This is a safety check but should rarely be needed since
-  // Next.js will prioritize file-based routes over dynamic routes
   if (path.startsWith("api") || path.startsWith("_next")) {
     return null;
   }
@@ -133,10 +130,6 @@ export default async function DynamicPage({ params }: PageProps) {
     return <BlogPage post={post} />;
   }
 
-  // If no blog post is found, you have two options:
-  // 1. Return 404 (this is what we're doing here)
-  // 2. Fall back to a file-based page if one exists at this path
-  //    (though Next.js should handle this automatically)
   return notFound();
 }
 async function isAllowedPrefix(path: string) {

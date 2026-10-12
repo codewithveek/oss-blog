@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     if (!password) {
       return NextResponse.json(
         { message: "Password is required", data: null },
-        
+
         { status: 400 }
       );
     }

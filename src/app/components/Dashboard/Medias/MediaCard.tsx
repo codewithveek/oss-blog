@@ -79,7 +79,6 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         pos={"relative"}
         w={"full"}
         h={250}
-        // rounded={"lg"}
         overflow={"hidden"}
         boxShadow={selected ? "outline" : "none"}
         onClick={() => {

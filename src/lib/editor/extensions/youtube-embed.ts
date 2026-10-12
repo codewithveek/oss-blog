@@ -1,5 +1,4 @@
 import { createElement } from "react";
-// YouTubeExtension.ts
 import { mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
 import { PenstackYouTubeEmbed } from "@/src/app/components/Renderers/YoutubeEmbedRenderer";
 
@@ -66,9 +65,7 @@ export const PenstackYouTubeExtension = Node.create({
 
           if (videoId) {
             chain()
-              // First delete the pasted content
               .deleteRange(range)
-              // Then insert the YouTube embed
               .insertContent({
                 type: this.name,
                 attrs: { videoId },

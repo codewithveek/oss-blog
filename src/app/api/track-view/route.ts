@@ -16,23 +16,17 @@ export async function POST(req: NextRequest) {
     const cookieStore = cookies();
     const referrer = req.headers.get("referer") || "";
 
-    // Get or create session ID
     const { sessionId, isNewSession } = await getOrCreateSessionId(
       cookieStore,
       referrer
     );
-    // Get IP address
     const forwardedFor = req.headers.get("x-forwarded-for");
     const ip = forwardedFor ? forwardedFor.split(",")[0] : "127.0.0.1";
 
-    // Get user agent and parse it
     const userAgent = req.headers.get("user-agent") || "";
     const deviceInfo = parseUserAgent(userAgent);
     const location = await getGeoLocation(ip);
 
-    // Get referrer
-
-    // Track the view
     await trackPostView({
       postId: post_id,
       userId,
@@ -55,13 +49,12 @@ export async function POST(req: NextRequest) {
 
     const response = NextResponse.json({ success: true });
 
-    // Set session cookie if it's new
     if (isNewSession) {
       response.cookies.set("viewSessionId", sessionId, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 24 * 60 * 60, // 24 hours
+        maxAge: 24 * 60 * 60,
         path: "/",
       });
     }

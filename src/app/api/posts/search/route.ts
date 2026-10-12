@@ -25,7 +25,6 @@ export async function GET(req: NextRequest) {
     "published";
   const offset = (page - 1) * limit;
 
-  // Build where conditions
   const whereConditions = [];
 
   if (query && !titleOnly) {
@@ -52,7 +51,6 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    // Get total count
     const totalResult = await db
       .select({ count: sql<number>`count(*)` })
       .from(posts)

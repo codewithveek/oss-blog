@@ -40,7 +40,6 @@ export default function FeaturedPostCard() {
       transition="all 0.2s"
       pos={"relative"}
       h={{ base: 350, md: 500, lg: 600 }}
-      // minH={450}
     >
       {loading ? (
         <Stack
