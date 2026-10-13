@@ -43,7 +43,6 @@ export default function ContactPage() {
         status: "success",
       });
 
-      // Reset form
       setFormData({ name: "", email: "", message: "" });
     } catch (error: any) {
       toast({

@@ -335,13 +335,11 @@ async function main() {
       );
     };
 
-    // Admin gets all permissions
     await assignPermissionsToRole(
       adminRole.id,
       createdPermissions.map((p) => p?.name as string)
     );
 
-    // Editor permissions
     await assignPermissionsToRole(editorRole.id, [
       "dashboard:access",
       "posts:create",
@@ -366,7 +364,6 @@ async function main() {
       "posts:view",
     ]);
 
-    // Author permissions
     await assignPermissionsToRole(authorRole.id, [
       "dashboard:access",
       "posts:create",
@@ -382,7 +379,6 @@ async function main() {
       "auth:login",
     ]);
 
-    // Contributor permissions
     await assignPermissionsToRole(contributorRole.id, [
       "dashboard:access",
       "posts:create",
@@ -413,7 +409,6 @@ async function main() {
       "posts:read",
       "auth:login",
     ]);
-    // Subscriber permissions
     await assignPermissionsToRole(subscriberRole.id, [
       "posts:read",
       "comments:create",
@@ -432,7 +427,6 @@ async function main() {
       "posts:read",
       "auth:login",
     ]);
-    // Public permissions
     await assignPermissionsToRole(publicRole.id, [
       "posts:read",
       "comments:read",

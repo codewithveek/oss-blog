@@ -7,7 +7,7 @@ import {
 import { desc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
-export const revalidate = 14400; // revalidate every 4 hours
+export const revalidate = 14400;
 
 export async function GET(req: NextRequest) {
   try {

@@ -19,10 +19,9 @@ const Pagination = ({
   isLoading?: boolean;
 }) => {
   const getPageNumbers = useMemo(() => {
-    const delta = 1; // Number of pages to show before and after current page
+    const delta = 1;
     const pages = [];
 
-    // Always show first page
     pages.push(1);
 
     for (let i = currentPage - delta; i <= currentPage + delta; i++) {
@@ -31,12 +30,10 @@ const Pagination = ({
       }
     }
 
-    // Always show last page
     if (totalPages !== 1) {
       pages.push(totalPages);
     }
 
-    // Add ellipsis where needed
     const withEllipsis = [];
     let prev = 0;
 

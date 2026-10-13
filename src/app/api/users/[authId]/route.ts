@@ -66,7 +66,6 @@ export async function PATCH(
       );
     }
 
-    // Check if user is owner or has permission
     if (user.auth_id !== currentUser?.id && currentUser?.role_id !== 1) {
       return NextResponse.json(
         {

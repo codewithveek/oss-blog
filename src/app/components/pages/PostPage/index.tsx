@@ -45,7 +45,6 @@ const PostPage: React.FC<{ post: PostSelect }> = ({ post }) => {
         <ViewTracker postId={post?.id} />
       )}
 
-      {/* Post Content Section */}
       <Container maxW="container.xl" py={8}>
         <Breadcrumb
           spacing="8px"
@@ -70,7 +69,6 @@ const PostPage: React.FC<{ post: PostSelect }> = ({ post }) => {
 
         <ArticleHeader post={post} />
 
-        {/* Hero Image */}
         <Box mb={8}>
           <Image
             src={
@@ -91,7 +89,6 @@ const PostPage: React.FC<{ post: PostSelect }> = ({ post }) => {
             h="auto"
             minH={{ base: 150, lg: 500 }}
             maxH={600}
-            // aspectRatio={"16/9"}
             objectFit="contain"
           />
         </Box>
@@ -118,24 +115,16 @@ const PostPage: React.FC<{ post: PostSelect }> = ({ post }) => {
           </HStack>
         )}
 
-        {/* Main Content Area */}
         <Flex gap={8}>
-          {/* Sidebar */}
 
-          {/* Article Content */}
-          {/* <Box> */}
             <ArticleContent post={post} />
-            {/* <AuthorSection post={post} /> */}
 
-            {/* Comments Section */}
-          {/* </Box> */}
           <VStack
             w={sidebarWidth}
             position="sticky"
             top={6}
             minW={350}
             spacing={4}
-            // justify={"center"}
             display={{ base: "none", lg: "flex" }}
           >
             <Box rounded={"xl"} p={4} bg={newsletterBgColor}>

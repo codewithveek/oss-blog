@@ -120,7 +120,6 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    // check if subscriber already exist
 
     const existingEmail = await db.query.newsletterSubscribers.findFirst({
       where: eq(
@@ -130,9 +129,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (existingEmail) {
-      // if the user previously unsubscribed
       if (existingEmail.status === "unsubscribed") {
-        // resubscribe them
         await db
           .update(newsletterSubscribers)
           .set({

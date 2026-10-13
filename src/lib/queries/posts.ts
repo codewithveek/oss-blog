@@ -26,7 +26,6 @@ export async function getPosts({
 } = {}) {
   const offset = (page - 1) * limit;
 
-  // Build where conditions
   const whereConditions = [];
   if (search) {
     whereConditions.push(ilike(posts.title, `%${search}%`));
@@ -51,7 +50,6 @@ export async function getPosts({
     );
   }
   try {
-    // Get total count
     const totalResult = await db
       .select({ count: sql<number>`count(*)` })
 

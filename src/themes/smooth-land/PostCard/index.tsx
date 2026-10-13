@@ -40,15 +40,6 @@ export default function PostCard({
   const bgColor = useColorModeValue("transparent", "gray.900");
   return (
     <Card
-      // initial={{ opacity: 0, y: 50 }}
-      // whileInView={{
-      //   opacity: 1,
-      //   y: 0,
-      //   transition: {
-      //     duration: 0.5,
-      //   },
-      //   }}
-      //   viewport={{ once: true, margin: "-50px" }}
       rounded={"xl"}
       as={LinkBox}
       key={post?.id}
@@ -81,7 +72,6 @@ export default function PostCard({
               title: post?.title,
               date: post?.published_at ? post?.published_at : post?.created_at,
               username: post?.author?.username,
-              // avatar: post?.author?.avatar,
               name: post?.author?.name,
               w: 600,
               h: 310,

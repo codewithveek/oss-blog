@@ -32,7 +32,6 @@ export const MediaComponent: React.FC<MediaComponentProps> = ({
         <div className="flex items-center justify-center w-full p-8 border-2 border-dashed border-gray-300 rounded-lg bg-gray-50 transition-colors hover:bg-gray-100">
           <button
             onClick={() => {
-              /* Implement media modal open */
             }}
             className="px-6 py-3 text-sm font-medium text-brand-600 bg-white rounded-md shadow-sm hover:bg-brand-50 transition-colors"
           >
@@ -78,7 +77,7 @@ export const MediaComponent: React.FC<MediaComponentProps> = ({
           marginRight: node.attrs.position === "center" ? "auto" : undefined,
         }}
       >
-        {/* Toolbar */}
+
         <div
           className="absolute -top-12 left-0 opacity-0 group-hover:opacity-100 transition-opacity
             flex items-center gap-1 bg-white shadow-lg rounded-lg p-1.5 z-50"
@@ -116,7 +115,6 @@ export const MediaComponent: React.FC<MediaComponentProps> = ({
 
         {mediaContent}
 
-        {/* Caption */}
         {node.attrs.caption && (
           <figcaption className="text-sm text-gray-600 mt-2 text-center">
             {node.attrs.caption}

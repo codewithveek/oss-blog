@@ -88,7 +88,6 @@ export const DashboardSidebar = ({
                 alignSelf={"start"}
                 colorScheme="gray"
                 color={siteNameColor}
-                // display={{ base: "none", md: "flex" }}
               >
                 {isMinimized ? <LuChevronsRight /> : <LuChevronsLeft />}
               </IconButton>
@@ -139,7 +138,6 @@ export const DashboardSidebar = ({
             justify={"flex-end"}
             mt={"auto"}
             pl={isMinimized ? 0 : 3}
-            // pb={5}
           >
             <LightDarkModeSwitch showLabel={!isMinimized} />
           </Stack>

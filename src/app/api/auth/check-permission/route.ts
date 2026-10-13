@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/src/lib/auth/next-auth";
 import { getUserPermissions } from "@/src/lib/auth/permissions";
-import { getPublicPermissions } from "@/src/lib/auth/public-permissions"; // Separate file
+import { getPublicPermissions } from "@/src/lib/auth/public-permissions";
 import { TPermissions } from "@/src/types";
 
 export async function GET(req: NextRequest) {
@@ -76,7 +76,6 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    // Check public permissions first
     const publicPermissions = await getPublicPermissions();
     if (publicPermissions.includes(permission)) {
       return NextResponse.json({

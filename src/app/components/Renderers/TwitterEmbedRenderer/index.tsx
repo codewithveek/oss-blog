@@ -111,4 +111,3 @@ export const PenstackTwitterEmbed: React.FC<PenstackTwitterEmbedProps> = ({
 };
 
 PenstackTwitterEmbed.displayName = "TwitterEmbed";
-// <blockquote class="twitter-tweet"><p lang="en" dir="ltr">What&#39;s the best drag-and-drop way to build AI agents right now?<br><br>- Langflow<br>- Flowise<br>- Gumloop<br>- n8n<br><br>or something else? <a href="https://t.co/8WPZWVJcL8">pic.twitter.com/8WPZWVJcL8</a></p>&mdash; Jeremy Nguyen ✍🏼 🚢 (@JeremyNguyenPhD) <a href="https://twitter.com/JeremyNguyenPhD/status/1885998878341877858?ref_src=twsrc%5Etfw">February 2, 2025</a></blockquote> <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>

@@ -114,7 +114,6 @@ const UsersDashboard = () => {
     }
   }, [data]);
 
-  // Filter users
   useEffect(() => {
     if (users) {
       const filtered = users.filter((user) => {
@@ -129,7 +128,6 @@ const UsersDashboard = () => {
     }
   }, [users, searchTerm, roleFilter]);
 
-  // Handle user selection
   const toggleUserSelection = (userId: number) => {
     setSelectedUsers((prev) =>
       prev.includes(userId)
@@ -146,13 +144,11 @@ const UsersDashboard = () => {
     );
   };
 
-  // Open modal for create/edit
   const openUserModal = (user?: UserSelect) => {
     setCurrentUser(user || {});
     onOpen();
   };
 
-  // Save user
   const saveUser = async () => {
     try {
       setIsUpdating(true);
@@ -186,9 +182,7 @@ const UsersDashboard = () => {
     }
   };
 
-  // Bulk actions
   const performBulkAction = (action: string) => {
-    // Implement bulk action logic
     toast({
       title: `Performed ${action} on ${selectedUsers.length} users`,
       status: "info",
@@ -396,7 +390,6 @@ const UsersDashboard = () => {
           </CardBody>
         </Card>
 
-        {/* User Create/Edit Modal */}
         <Modal isOpen={isOpen} onClose={onClose} size="xl">
           <ModalOverlay />
           <ModalContent rounded={"xl"}>

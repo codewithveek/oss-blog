@@ -82,7 +82,7 @@ const SearchResults = () => {
   return (
     <Box minH="calc(100vh - 180px)">
       <Container maxW="7xl" py={8}>
-        {/* Search Header */}
+
         <VStack spacing={6} mb={8}>
           <Heading size="lg" color={textColor}>
             Search Our Blog Collection
@@ -113,12 +113,10 @@ const SearchResults = () => {
           </InputGroup>
         </VStack>
 
-        {/* Filters */}
         <HStack spacing={4} mb={8} wrap="wrap" justify={"center"} mx="auto">
           <HStack>
             <Text as={"span"}>Category:</Text>
             <Select
-              // placeholder="Category"
               rounded={"md"}
               maxW="200px"
               bg={bgColor}
@@ -144,7 +142,6 @@ const SearchResults = () => {
             </Text>
             <Select
               onChange={handleSortSelect}
-              // placeholder="Sort by"
               rounded={"md"}
               maxW="200px"
               bg={bgColor}
@@ -158,7 +155,6 @@ const SearchResults = () => {
           </HStack>
         </HStack>
 
-        {/* Results Count */}
         <Box>
           {searchResults?.length > 0 && (
             <Text color={mutedColor} mb={6}>

@@ -67,7 +67,6 @@ export const newsletters = mysqlTable("NewsLetters", {
   updated_at,
 });
 
-// Optional: If you want to track which subscribers received which newsletters
 export const newsletterRecipients = mysqlTable("NewsLetterRecipients", {
   id,
   newsletter_id: int("newsletter_id").notNull(),
@@ -85,6 +84,6 @@ export const emailEvents = mysqlTable("EmailEvents", {
     length: 50,
     enum: emailEventsEnum,
   }).notNull(),
-  event_data: json("event_data"), // Store full webhook payload
+  event_data: json("event_data"),
   created_at,
 });

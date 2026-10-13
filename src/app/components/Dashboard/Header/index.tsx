@@ -30,7 +30,6 @@ export default function DashHeader({
   const bg = useColorModeValue("white", "gray.900");
   return (
     <Flex
-      // ml={{ base: 0, md: isMinimized ? "var(--dash-sidebar-mini-w)" : "var(--dash-sidebar-w)" }}
       px={{ base: 4, md: 5 }}
       py={2}
       minH="12"

@@ -32,7 +32,7 @@ const cachedGetUserPermissions = unstable_cache(
   },
   ["getUserPermissions"],
   {
-    revalidate: false, // Disable time-based revalidation
+    revalidate: false,
     tags: ["getUserPermissions"],
   }
 );

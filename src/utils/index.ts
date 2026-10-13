@@ -7,7 +7,6 @@ import isEmpty from "just-is-empty";
 import slugify from "slugify";
 import { decode, encode } from "html-entities";
 import {
-  defaultPermalinkPrefix,
   defaultPermalinkType,
   permalinkFormats,
   PermalinkType,
@@ -19,75 +18,31 @@ type PercentageDifferenceResult = {
   raw: number;
 };
 
-/**
- * Calculate the percentage difference between two values.
- *
- * @param oldValue - The original/reference value
- * @param newValue - The new value to compare against
- * @param decimalPlaces - Number of decimal places to round to
- * @returns Object containing formatted string (with +/- sign and % symbol) and raw percentage
- * @throws Error if oldValue is 0 (division by zero) or if inputs are not numerical
- */
 export function calculatePercentageDifference(
   oldValue: number,
   newValue: number,
-  decimalPlaces: number = 1
+  decimalPlaces = 1
 ): PercentageDifferenceResult {
-  // Check for valid numerical inputs
-  if (
-    typeof oldValue !== "number" ||
-    typeof newValue !== "number" ||
-    isNaN(oldValue) ||
-    isNaN(newValue)
-  ) {
+  if (!Number.isFinite(oldValue) || !Number.isFinite(newValue)) {
     throw new Error("Inputs must be valid numerical values");
   }
 
-  // Handle division by zero
-  if (oldValue === 0) {
-    if (newValue === 0) {
-      return {
-        formatted: "0%",
-        raw: 0,
-      };
-    }
-    // For zero to non-zero, return the actual percentage increase
-    // Since anything from zero is technically an infinite increase,
-    // we just return the new value mutliplied by percentage
-    return {
-      formatted: `+${newValue * 100}%`,
-      raw: newValue * 100,
-    };
-  }
-
-  // Calculate percentage difference
-  const diff: number = ((newValue - oldValue) / oldValue) * 100;
-
-  // Round to specified decimal places
-  const roundedDiff: number = Number(diff.toFixed(decimalPlaces));
-
-  // Format the string with proper sign
-  let formatted: string;
-  if (diff > 0) {
-    formatted = `+${roundedDiff}%`;
-  } else if (diff < 0) {
-    formatted = `${roundedDiff}%`;
-  } else {
-    formatted = "0%";
-  }
-
-  return {
-    formatted,
-    raw: roundedDiff,
-  };
+  // Analytics treats growth from zero as the new count multiplied by 100.
+  const growth =
+    oldValue === 0
+      ? newValue * 100
+      : ((newValue - oldValue) / oldValue) * 100;
+  const raw = oldValue === 0 ? growth : Number(growth.toFixed(decimalPlaces));
+  return { raw, formatted: `${growth > 0 ? "+" : ""}${raw}%` };
 }
+
+const READING_WORDS_PER_MINUTE = 238;
+
 export function calculateReadingTime(content: string) {
-  const wordsPerMinute = 238;
-  const words = content.split(/\s+/).length;
-  const minutes = Math.ceil(words / wordsPerMinute);
-
-  return minutes;
+  const wordCount = content.match(/\S+/g)?.length || 0;
+  return Math.ceil(wordCount / READING_WORDS_PER_MINUTE);
 }
+
 export function stripHtml(html: string) {
   return html.replace(/<[^>]*>/g, "\n").replaceAll("\n", " ");
 }
@@ -137,7 +92,6 @@ export function shortenText(text: string, len = 50) {
   return text?.length > len ? text?.substring(0, len) + "..." : text;
 }
 
-// Helper function to generate URLs based on format
 export function generatePostUrl(
   post: PostSelect | FeaturedPostType,
   format: PermalinkType = defaultPermalinkType,
@@ -170,54 +124,32 @@ type QueryParamObject = {
   [key: string]: QueryParamValue | QueryParamObject;
 };
 
-/**
- * Converts an object into a URL-encoded query string
- * @param params - Object to convert into query parameters
- * @param prefix - Optional prefix for nested objects
- * @returns URL-encoded query string
- *
- * @example
- * const params = {
- *   name: "John Doe",
- *   age: 30,
- *   filters: {
- *     active: true,
- *     roles: ["admin", "user"]
- *   }
- * };
- * objectToQueryParams(params);
- * // Returns: "name=John%20Doe&age=30&filters[active]=true&filters[roles][]=admin&filters[roles][]=user"
- */
 export function objectToQueryParams<T extends object = QueryParamObject>(
   params: T,
-  prefix: string = ""
+  prefix = ""
 ): string {
-  return Object.entries(params)
-    .filter(([_, value]) => value !== undefined && value !== null)
-    .map(([key, value]) => {
-      const currentKey = prefix ? `${prefix}[${key}]` : key;
+  const pairs: string[] = [];
+  const addPair = (key: string, value: unknown, suffix = "") => {
+    pairs.push(
+      `${encodeURIComponent(key)}${suffix}=${encodeURIComponent(String(value))}`
+    );
+  };
 
-      if (Array.isArray(value)) {
-        return value
-          .map(
-            (item) =>
-              `${encodeURIComponent(currentKey)}[]=${encodeURIComponent(
-                String(item)
-              )}`
-          )
-          .join("&");
-      }
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue;
+    const queryKey = prefix ? `${prefix}[${key}]` : key;
 
-      if (typeof value === "object") {
-        return objectToQueryParams(value as QueryParamObject, currentKey);
-      }
+    if (Array.isArray(value)) {
+      value.forEach((item) => addPair(queryKey, item, "[]"));
+    } else if (typeof value === "object") {
+      const nested = objectToQueryParams(value, queryKey);
+      if (nested) pairs.push(nested);
+    } else {
+      addPair(queryKey, value);
+    }
+  }
 
-      return `${encodeURIComponent(currentKey)}=${encodeURIComponent(
-        String(value)
-      )}`;
-    })
-    .filter(Boolean)
-    .join("&");
+  return pairs.join("&");
 }
 
 export function getServerSearchParams<T extends object>(req: NextRequest) {
@@ -262,48 +194,25 @@ interface ExtractResult {
 export const extractContentAndLinkMark = (
   data: ParagraphItem[]
 ): ExtractResult => {
-  try {
-    // Check if data is an array and has at least one element
-    if (!Array.isArray(data) || data.length === 0) {
-      return {
-        firstContent: null,
-        text: null,
-        linkMark: null,
-      };
-    }
-
-    const firstItem = data[0];
-
-    // Get first content array if it exists
-    const firstContent = firstItem?.content || null;
-
-    // Get text from first content item if it exists
-    const text = firstContent?.[0]?.text || null;
-
-    // Look for a link mark specifically
-    const linkMark =
-      firstContent?.[0]?.marks?.find((mark) => mark.type === "link") || null;
-
-    return {
-      firstContent,
-      text,
-      linkMark,
-    };
-  } catch (error) {
-    console.error("Error extracting content and link mark:", error);
-    return {
-      firstContent: null,
-      text: null,
-      linkMark: null,
-    };
-  }
+  const firstContent = Array.isArray(data) ? data[0]?.content || null : null;
+  const firstInline = firstContent?.[0];
+  return {
+    firstContent,
+    text: firstInline?.text || null,
+    linkMark: firstInline?.marks?.find((mark) => mark.type === "link") || null,
+  };
 };
+
+const BYTE_UNITS = ["Bytes", "KB", "MB", "GB", "TB", "PB"];
+
 export const formatBytes = (bytes: number) => {
-  if (bytes === 0) return "0 Bytes";
-  const k = 1024;
-  const sizes = ["Bytes", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 Bytes";
+  const unit = Math.min(
+    Math.max(0, Math.floor(Math.log(bytes) / Math.log(1024))),
+    BYTE_UNITS.length - 1
+  );
+  const amount = Number((bytes / 1024 ** unit).toFixed(2));
+  return `${amount} ${BYTE_UNITS[unit]}`;
 };
 
 export const nativeFormatDate = (date: string | Date) => {

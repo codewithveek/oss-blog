@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/src/db";
 import { newsletterSubscribers } from "@/src/db/schemas";
-import { sendEmail } from "@/src/lib/send-email"; // You'll need to implement this
+import { sendEmail } from "@/src/lib/send-email";
 import { eq } from "drizzle-orm";
 import BlogPostNewsletter from "@/src/app/components/Emails/BlogPostNewsletter";
 import { getSettings } from "@/src/lib/queries/settings";
@@ -11,7 +11,6 @@ export async function POST(request: NextRequest) {
   try {
     const { postId, subject } = await request.json();
     const siteSettings = await getSettings();
-    // Get all newsletter subscribers
     const subscribers = await db
       .select()
       .from(newsletterSubscribers)
@@ -22,7 +21,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }
 
-    // Send email to each subscriber
     const emailPromises = subscribers.map(async (subscriber) => {
       return await sendEmail({
         to: subscriber.email,

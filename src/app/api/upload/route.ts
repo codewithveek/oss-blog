@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/src/db"; // Your database connection
-import { medias } from "@/src/db/schemas"; // Your schema
+import { db } from "@/src/db";
+import { medias } from "@/src/db/schemas";
 import { MediaType } from "@/src/types";
 import { eq } from "drizzle-orm";
 import { determineFileType } from "@/src/utils/upload";

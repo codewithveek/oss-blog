@@ -6,20 +6,17 @@ import { calculatePercentageDifference } from "@/src/utils";
 
 export async function GET() {
   try {
-    // Get total comments count
     const totalComments = await db
       .select({ count: count() })
       .from(comments)
       .where(inArray(comments.status, ["approved", "pending"]));
 
-    // Calculate date ranges
     const now = new Date();
     const oneWeekAgo = new Date(now);
     oneWeekAgo.setDate(now.getDate() - 7);
     const twoWeeksAgo = new Date(now);
     twoWeeksAgo.setDate(now.getDate() - 14);
 
-    // Get comments count for current week
     const currentWeekComments = await db
       .select({ count: count() })
       .from(comments)
@@ -31,7 +28,6 @@ export async function GET() {
         )
       );
 
-    // Get comments count for previous week
     const previousWeekComments = await db
       .select({ count: count() })
       .from(comments)

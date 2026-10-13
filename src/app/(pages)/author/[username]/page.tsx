@@ -7,10 +7,6 @@ export default function MainAuthorPage({
 }) {
   const { username } = params;
 
-  //   const { data: userPosts, isLoading: isUserPostsLoading } = useUserPosts(
-  //     username
-  //   );
-
   return (
     <>
       <AuthorPage username={username} />

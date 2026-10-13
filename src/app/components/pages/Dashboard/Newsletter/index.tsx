@@ -146,7 +146,6 @@ export const DashboardNewsletterPage = () => {
                               <Td>
                                 <Tag
                                   size="sm"
-                                  // bg={"transparent"}
                                   textTransform={"capitalize"}
                                   colorScheme={
                                     subscriber.status === "subscribed"
@@ -161,7 +160,6 @@ export const DashboardNewsletterPage = () => {
                                 <Tag
                                   size="sm"
                                   textTransform={"capitalize"}
-                                  // bg={"transparent"}
                                   colorScheme={
                                     subscriber.verification_status ===
                                     "verified"

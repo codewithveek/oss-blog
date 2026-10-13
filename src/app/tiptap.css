@@ -85,7 +85,6 @@
 
 .penstack-post-editor a {
   color: var(--link-color);
-  /* text-decoration: underline; */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -121,7 +120,6 @@
   padding: 0;
 }
 
-/* Code styling */
 .penstack-code-block pre .hljs-comment,
 .penstack-code-block pre .hljs-quote {
   color: var(--comment-quote-color);

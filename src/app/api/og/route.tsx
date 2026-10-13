@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 
-// Function to format date
 function formatDate(dateString: string) {
   return new Date(dateString).toLocaleDateString("en-US", {
     month: "long",
@@ -24,7 +23,6 @@ export async function GET(request: NextRequest) {
     const readingTime = searchParams.get("readingTime");
     const gradient = searchParams.get("gradient");
 
-    // Define a set of modern gradients
     const gradients = {
       purple: `rgba(13, 3, 33, 1) 0%, rgba(76, 29, 149, 0.8) 50%, rgba(0, 0, 0, 0.9) 100%`,
       cyan: `rgba(3, 33, 33, 1) 0%, rgba(8, 145, 178, 0.8) 50%, rgba(0, 0, 0, 0.9) 100%`,
@@ -45,7 +43,6 @@ export async function GET(request: NextRequest) {
         <div
           style={{
             position: "relative",
-            // aspectRatio: "1.91/1",
             width: "100%",
             height: "100%",
             overflow: "hidden",
@@ -81,7 +78,6 @@ export async function GET(request: NextRequest) {
             }}
           />
 
-          {/* Decorative elements */}
           <div
             style={{
               position: "absolute",
@@ -107,7 +103,6 @@ export async function GET(request: NextRequest) {
             }}
           />
 
-          {/* Content */}
           <div
             style={{
               position: "absolute",
@@ -125,7 +120,7 @@ export async function GET(request: NextRequest) {
               justifyContent: "center",
             }}
           >
-            {/* Category badge */}
+
             {category && (
               <div
                 style={{
@@ -180,7 +175,6 @@ export async function GET(request: NextRequest) {
               )}
             </div>
 
-            {/* Author and date */}
             <div
               style={{
                 display: "flex",
@@ -195,7 +189,6 @@ export async function GET(request: NextRequest) {
               <span>{formatDate(date)}</span>
             </div>
 
-            {/* Bottom bar */}
             <div
               style={{
                 position: "absolute",
@@ -215,7 +208,6 @@ export async function GET(request: NextRequest) {
       }
     );
   } catch (e: any) {
-    // console.error("OG Image generation error:", e.message);
     return new Response(e, {
       status: 500,
     });

@@ -112,7 +112,6 @@ const Header = () => {
           <IconButton
             size="sm"
             rounded={"full"}
-            // variant={"ghost"}
             icon={<LuSearch />}
             isDisabled={!searchInput}
             onClick={() => {
@@ -172,24 +171,6 @@ const Header = () => {
               display={{ base: "none", xl: "flex" }}
               py={"6px"}
             >
-              {/* <Link
-                textTransform="capitalize"
-                fontWeight={500}
-                href={"/"}
-                color={isActiveUrl("/") ? navLinkHoverColor : "inherit"}
-                borderBottom={"2px solid"}
-                borderBottomColor={
-                  isActiveUrl("/") ? navLinkHoverColor : "transparent"
-                }
-                px={2}
-                py={1}
-                _hover={{
-                  borderColor: navLinkHoverColor,
-                  color: navLinkHoverColor,
-                }}
-              >
-                Home
-              </Link> */}
 
               {resources.map((resource) => (
                 <Link
@@ -280,7 +261,6 @@ const Header = () => {
               </Show>
 
               <IconButton
-                // colorScheme="black"
                 display={{ base: "flex", xl: "none" }}
                 aria-label="Open menu"
                 icon={<LuMenu size={20} />}

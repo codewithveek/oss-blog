@@ -18,7 +18,6 @@ export const PenstackTwitterExtension = Node.create({
   addAttributes() {
     return {
       tweetId: { default: null },
-      // Optional caption or note about the tweet
       caption: { default: "" },
       username: { default: "" },
     };
@@ -58,11 +57,9 @@ export const PenstackTwitterExtension = Node.create({
     };
   },
 
-  // Paste handler for Twitter/X links
   addPasteRules() {
     return [
       {
-        // Matches both twitter.com and x.com URLs
         find: /(?:https?:\/\/)?(?:www\.)?(twitter|x)\.com\/(?:#!\/)?(\w+)\/status(?:es)?\/(\d+)/g,
         handler: ({ match, chain, range }) => {
           const tweetId = match[3];

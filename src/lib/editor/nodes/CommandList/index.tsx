@@ -27,7 +27,6 @@ export const CommandList = ({ items }: CommandListProps) => {
       if (e.key === "Enter") {
         const item = items[selectedIndex];
         if (item) {
-          // item?.command(item);
         }
       }
     };

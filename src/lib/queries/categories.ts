@@ -27,7 +27,6 @@ export const queryCategoriesWithFilters = unstable_cache(
       : "desc";
 
     try {
-      // Base query for categories with post count
       const categoriesWithCount = db.$with("categoriesWithCount").as(
         db
           .select({
@@ -47,7 +46,6 @@ export const queryCategoriesWithFilters = unstable_cache(
           .groupBy(categories.id)
       );
 
-      // Get total count
       const filteredCategories = hasPostsOnly
         ? db
             .with(categoriesWithCount)
@@ -58,7 +56,6 @@ export const queryCategoriesWithFilters = unstable_cache(
 
       const total = await filteredCategories.execute();
 
-      // Get paginated results
       const results = await db
         .with(categoriesWithCount)
         .select()

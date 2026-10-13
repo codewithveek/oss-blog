@@ -21,7 +21,6 @@ export const getPostsByCategory = async ({
     columns: {},
     with: {
       posts: {
-        // where: eq(posts.status, "published"),
         with: {
           featured_image: {
             columns: {

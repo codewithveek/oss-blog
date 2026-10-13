@@ -12,7 +12,7 @@ interface CommandListProps {
 }
 
 const CommandList = ({ items, command }: CommandListProps) => {
-  return null; // Implement your command list component here
+  return null;
 };
 
 export const PenstackSlashCommandExtension = Extension.create({
@@ -106,7 +106,6 @@ export const PenstackSlashCommandExtension = Extension.create({
                 popup?.[0].hide();
                 return true;
               }
-              // return component?.ref?.onKeyDown(props);
             },
             onExit: () => {
               popup?.[0].destroy();

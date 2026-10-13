@@ -113,11 +113,6 @@ export default function SignUp() {
                     <Input name="email" type="email" required size="lg" />
                   </FormControl>
 
-                  {/* <FormControl>
-                <FormLabel>Username</FormLabel>
-                <Input name="username" type="text" required size="lg" />
-              </FormControl> */}
-
                   <FormControl isRequired>
                     <FormLabel>Password</FormLabel>
                     <InputGroup>
