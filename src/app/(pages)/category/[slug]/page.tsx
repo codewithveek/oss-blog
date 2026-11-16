@@ -2,11 +2,12 @@ import CategoryPage from "@/src/app/components/pages/CategoryPage";
 import { getPostsByCategory } from "@/src/lib/queries/category-posts";
 import { type Metadata } from "next";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const categoryName = params.slug
     .replace(/-/g, " ")
     .replace(/(^\w|\s\w)/g, (l) => l.toUpperCase());
@@ -36,7 +37,8 @@ export async function generateMetadata({
   };
 }
 
-export default async function Page({ params }: { params: { slug: string } }) {
+export default async function Page(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const categoryName = params.slug.replace(/\+/g, " ");
   const posts = await getPostsByCategory({
     categoryNameOrSlugOrId: categoryName,

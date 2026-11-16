@@ -1,10 +1,11 @@
 import AuthorPage from "@/src/app/components/pages/AuthorPage";
 
-export default function MainAuthorPage({
-  params,
-}: {
-  params: { username: string };
-}) {
+export default async function MainAuthorPage(
+  props: {
+    params: Promise<{ username: string }>;
+  }
+) {
+  const params = await props.params;
   const { username } = params;
 
   return (

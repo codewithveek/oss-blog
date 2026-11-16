@@ -36,7 +36,11 @@ export async function GET(req: NextRequest) {
 
     const totalResult = await totalQuery;
 
-    const total = Number(totalResult?.[0].count);
+    // The grouped query returns one row per category that has posts, so the
+    // total is the row count; the ungrouped query returns a single count row.
+    const total = hasPostsOnly
+      ? totalResult.length
+      : Number(totalResult[0]?.count ?? 0);
 
     let query = db.query.categories.findMany({
       limit,
@@ -118,7 +122,7 @@ export async function POST(request: NextRequest) {
           .insert(categories)
           .values({ name, slug })
           .onDuplicateKeyUpdate({ set: { name: sql`name`, slug: sql`slug` } });
-        revalidateTag("queryCategoriesWithFilters");
+        revalidateTag("queryCategoriesWithFilters", "max");
 
         return NextResponse.json(
           { data: newCategory, message: "Category created successfully" },

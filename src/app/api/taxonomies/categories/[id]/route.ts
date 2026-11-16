@@ -13,11 +13,9 @@ const queryCategory = async function (id: number) {
   return category;
 };
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: number } }
-) {
-  const { id } = params;
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const id = Number(params.id);
   try {
     const category = await queryCategory(id);
     if (!category) {
@@ -35,11 +33,9 @@ export async function GET(
   }
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: { id: number } }
-) {
-  const { id } = params;
+export async function PUT(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const id = Number(params.id);
   const body = await req.json();
   return await checkPermission(
     { requiredPermission: "posts:edit" },
@@ -56,7 +52,7 @@ export async function PUT(
           .update(categories)
           .set({ name: body.name, slug: body.slug })
           .where(eq(categories.id, id));
-        revalidateTag("queryCategoriesWithFilters");
+        revalidateTag("queryCategoriesWithFilters", "max");
         return NextResponse.json({
           data: {},
           message: "Category updated successfully",
@@ -71,11 +67,9 @@ export async function PUT(
   );
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { id: number } }
-) {
-  const { id } = params;
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const id = Number(params.id);
   return await checkPermission(
     { requiredPermission: "posts:delete" },
     async () => {
@@ -88,7 +82,7 @@ export async function DELETE(
           );
         }
         await db.delete(categories).where(eq(categories.id, id));
-        revalidateTag("queryCategoriesWithFilters");
+        revalidateTag("queryCategoriesWithFilters", "max");
         return NextResponse.json({
           message: "Category deleted successfully",
         });

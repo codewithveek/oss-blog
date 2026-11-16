@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
   try {
     const { email, name, referrer } = await req.json();
 
-    const _referrer = referrer || (await headers().get("referer")) || null;
+    const _referrer = referrer || (await headers()).get("referer") || null;
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email || !emailRegex.test(email)) {
       return NextResponse.json(

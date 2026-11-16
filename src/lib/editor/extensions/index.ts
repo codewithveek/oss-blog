@@ -6,18 +6,19 @@ const lowlight = createLowlight(common);
 import { PenstackSlashCommandExtension } from "@/src/lib/editor/extensions/slash-command";
 import PenstackBlockquote from "@/src/lib/editor/extensions/blockquote";
 import { PenstackCodeblock } from "@/src/lib/editor/extensions/code-block";
-import Table from "@tiptap/extension-table";
-import TableCell from "@tiptap/extension-table-cell";
-import TableHeader from "@tiptap/extension-table-header";
-import TableRow from "@tiptap/extension-table-row";
-import Placeholder from "@tiptap/extension-placeholder";
+import {
+  Table,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from "@tiptap/extension-table";
+import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import Link from "@tiptap/extension-link";
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
 import Typography from "@tiptap/extension-typography";
 import Image from "@tiptap/extension-image";
-import CharacterCount from "@tiptap/extension-character-count";
 import { MediaExtension } from "@/src/lib/editor/extensions/media";
 import { MarkdownPasteExtension } from "./markdown-paste";
 import { PenstackHeadingExtension } from "./heading";
@@ -28,6 +29,8 @@ export const extensions = [
     heading: false,
     codeBlock: false,
     blockquote: false,
+    // StarterKit 3 bundles Link; ours is configured separately below.
+    link: false,
   }),
   MarkdownPasteExtension,
   Table.configure({

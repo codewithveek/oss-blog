@@ -9,8 +9,6 @@ import TextAlign from "@tiptap/extension-text-align";
 import Typography from "@tiptap/extension-typography";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
-import Placeholder from "@tiptap/extension-placeholder";
-import CharacterCount from "@tiptap/extension-character-count";
 
 import { TableOfContents } from "@/src/lib/editor/extensions/toc";
 import { MediaExtension } from "@/src/lib/editor/extensions/media";
@@ -31,10 +29,6 @@ import { PenstackSlashCommandExtension } from "@/src/lib/editor/extensions/slash
 import PenstackBlockquote from "@/src/lib/editor/extensions/blockquote";
 import { PenstackCodeblock } from "@/src/lib/editor/extensions/code-block";
 import { PenstackHeadingExtension } from "@/src/lib/editor/extensions/heading";
-import Table from "@tiptap/extension-table";
-import TableCell from "@tiptap/extension-table-cell";
-import TableHeader from "@tiptap/extension-table-header";
-import TableRow from "@tiptap/extension-table-row";
 import { extensions } from "@/src/lib/editor/extensions";
 function TipTapEditor({
   onUpdate,

@@ -103,7 +103,7 @@ export const PenstackCodeblockComponent: React.FC<
         </Menu>
       </HStack>
       <Box as="pre">
-        <NodeViewContent as="code" />
+        <NodeViewContent<"code"> as="code" />
       </Box>
     </Stack>
   );

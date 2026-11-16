@@ -24,6 +24,7 @@ export const MiniPostCard: React.FC<MiniPostCardProps> = ({
   const selectPost = (selectedPost: PostSelect) => {
     if (typeof getPos === "function") {
       const pos = getPos();
+      if (pos === undefined) return;
       editor
         .chain()
         .focus()

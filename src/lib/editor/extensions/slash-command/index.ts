@@ -106,6 +106,7 @@ export const PenstackSlashCommandExtension = Extension.create({
                 popup?.[0].hide();
                 return true;
               }
+              return false;
             },
             onExit: () => {
               popup?.[0].destroy();

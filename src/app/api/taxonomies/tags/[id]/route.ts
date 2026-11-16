@@ -13,11 +13,9 @@ const queryTag = async function (id: number) {
   return category;
 };
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: number } }
-) {
-  const { id } = params;
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const id = Number(params.id);
   try {
     const tag = await queryTag(id);
     if (!tag) {
@@ -36,11 +34,9 @@ export async function GET(
   }
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: { id: number } }
-) {
-  const { id } = params;
+export async function PUT(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const id = Number(params.id);
   const body = await req.json();
   return await checkPermission(
     { requiredPermission: "posts:edit" },
@@ -54,7 +50,7 @@ export async function PUT(
           );
         }
         await db.update(tags).set(body).where(eq(tags.id, id));
-        revalidateTag("queryTagsWithFilters");
+        revalidateTag("queryTagsWithFilters", "max");
 
         return NextResponse.json({
           data: {},
@@ -70,11 +66,9 @@ export async function PUT(
   );
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { id: number } }
-) {
-  const { id } = params;
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const id = Number(params.id);
   return await checkPermission(
     { requiredPermission: "posts:delete" },
     async () => {
@@ -88,7 +82,7 @@ export async function DELETE(
         }
 
         await db.delete(tags).where(eq(tags.id, id));
-        revalidateTag("queryTagsWithFilters");
+        revalidateTag("queryTagsWithFilters", "max");
         return NextResponse.json({
           message: "Tag deleted successfully",
         });

@@ -4,10 +4,8 @@ import { getPlainPost } from "@/src/lib/queries/post";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { slugOrPostId: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ slugOrPostId: string }> }) {
+  const params = await props.params;
   try {
     const { slugOrPostId } = params;
 
@@ -40,10 +38,8 @@ export async function GET(
   }
 }
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { slugOrPostId: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ slugOrPostId: string }> }) {
+  const params = await props.params;
   try {
     const { slugOrPostId } = params;
     const { tagIds } = await request.json();
@@ -95,10 +91,8 @@ export async function POST(
   }
 }
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: { slugOrPostId: string } }
-) {
+export async function PATCH(request: NextRequest, props: { params: Promise<{ slugOrPostId: string }> }) {
+  const params = await props.params;
   try {
     const { slugOrPostId } = params;
     const { tagIds } = await request.json();

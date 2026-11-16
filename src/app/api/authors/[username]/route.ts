@@ -4,10 +4,8 @@ import { eq } from "drizzle-orm";
 
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { username: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ username: string }> }) {
+  const params = await props.params;
   const { username } = params;
 
   try {

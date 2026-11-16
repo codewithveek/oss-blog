@@ -4,10 +4,8 @@ import { getSession } from "@/src/lib/auth/next-auth";
 import { eq, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { slugOrPostId: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ slugOrPostId: string }> }) {
+  const params = await props.params;
   try {
     const { searchParams } = new URL(request.url);
     const page = Number(searchParams.get("page") ?? "1");
@@ -78,10 +76,8 @@ export async function GET(
   }
 }
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { slugOrPostId: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ slugOrPostId: string }> }) {
+  const params = await props.params;
   try {
     const session = await getSession();
     if (!session) {

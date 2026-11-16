@@ -18,9 +18,9 @@ import { ResolvingMetadata, Metadata } from "next";
 import { getSiteUrl } from "@/src/utils/url";
 
 interface PageProps {
-  params: {
+  params: Promise<{
     paths?: string[];
-  };
+  }>;
 }
 
 async function getData(path: string, firstSegment: string) {
@@ -54,10 +54,8 @@ function generatePostDescription(post: any) {
   );
   return description;
 }
-export async function generateMetadata(
-  { params }: PageProps,
-  parent: ResolvingMetadata
-): Promise<Metadata> {
+export async function generateMetadata(props: PageProps, parent: ResolvingMetadata): Promise<Metadata> {
+  const params = await props.params;
   const path = params.paths?.join("/") || "";
   const firstSegment = params.paths?.[0] || "";
 
@@ -117,7 +115,8 @@ export async function generateMetadata(
   }
   return {};
 }
-export default async function DynamicPage({ params }: PageProps) {
+export default async function DynamicPage(props: PageProps) {
+  const params = await props.params;
   const path = params.paths?.join("/") || "";
   const firstSegment = params.paths?.[0] || "";
 

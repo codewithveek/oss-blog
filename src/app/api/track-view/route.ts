@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { post_id, time_spent } = body;
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const referrer = req.headers.get("referer") || "";
 
     const { sessionId, isNewSession } = await getOrCreateSessionId(

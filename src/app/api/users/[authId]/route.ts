@@ -5,10 +5,8 @@ import { hash } from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { authId: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ authId: string }> }) {
+  const params = await props.params;
   try {
     const user = await db.query.users.findFirst({
       where: eq(users.auth_id, params.authId),
@@ -44,10 +42,8 @@ export async function GET(
   }
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: { authId: string } }
-) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ authId: string }> }) {
+  const params = await props.params;
   const session = await getSession();
   const currentUser = session?.user;
   try {

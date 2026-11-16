@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     const data = await request.json();
     await updateSettings(data);
     revalidatePath("/");
-    revalidateTag("getSettings");
+    revalidateTag("getSettings", "max");
     return NextResponse.json({ success: true });
   } catch (error) {
     console.log(error);

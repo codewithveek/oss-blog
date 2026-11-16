@@ -5,10 +5,8 @@ import { getServerSearchParams } from "@/src/utils";
 import { desc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { username: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ username: string }> }) {
+  const params = await props.params;
   const searchParams = getServerSearchParams<{
     status: "draft" | "deleted" | "published" | "all";
     limit: number;

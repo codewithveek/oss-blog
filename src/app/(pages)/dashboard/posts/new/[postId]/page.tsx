@@ -6,7 +6,8 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Dashboard | Create Post",
 };
-export default async function Page({ params }: { params: { postId: string } }) {
+export default async function Page(props: { params: Promise<{ postId: string }> }) {
+  const params = await props.params;
   const postId = params.postId;
   const post = await getPostForEditing(postId);
 

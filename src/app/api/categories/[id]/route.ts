@@ -3,11 +3,9 @@ import { categories } from "@/src/db/schemas";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: number } }
-) {
-  const { id } = params;
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const id = Number(params.id);
   try {
     const category = await db.query.categories.findFirst({
       where: eq(categories.id, id),

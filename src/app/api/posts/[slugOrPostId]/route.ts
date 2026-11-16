@@ -18,10 +18,8 @@ import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { slugOrPostId: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slugOrPostId: string }> }) {
+  const params = await props.params;
   try {
     const { slugOrPostId } = params;
 
@@ -45,10 +43,8 @@ export async function GET(
   }
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: { slugOrPostId: string } }
-) {
+export async function PUT(req: NextRequest, props: { params: Promise<{ slugOrPostId: string }> }) {
+  const params = await props.params;
   const { slugOrPostId } = params;
   const body = await req.json();
   const session = await getSession();
@@ -86,8 +82,8 @@ export async function PUT(
             or(eq(posts.slug, slugOrPostId), eq(posts.post_id, slugOrPostId))
           );
         const post = await getPostForEditing(slugOrPostId);
-        revalidateTag("getPostWithCache");
-        revalidateTag("getPlainPostWithCache");
+        revalidateTag("getPostWithCache", "max");
+        revalidateTag("getPlainPostWithCache", "max");
 
         return NextResponse.json(
           {
@@ -111,10 +107,8 @@ export async function PUT(
   );
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { slugOrPostId: string } }
-) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ slugOrPostId: string }> }) {
+  const params = await props.params;
   const { slugOrPostId } = params;
   const oldPost = await getPlainPost(slugOrPostId);
   return await checkPermission(
@@ -136,8 +130,8 @@ export async function DELETE(
           .where(
             or(eq(posts.slug, slugOrPostId), eq(posts.post_id, slugOrPostId))
           );
-        revalidateTag("getPostWithCache");
-        revalidateTag("getPlainPostWithCache");
+        revalidateTag("getPostWithCache", "max");
+        revalidateTag("getPlainPostWithCache", "max");
         return NextResponse.json(
           {
             message: "Post deleted successfully",

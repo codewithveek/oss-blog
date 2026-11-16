@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { NewsletterConfirmationTemplate } from "@/src/app/components/Emails/Newsletter/Confirmation";
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     from: `${siteSettings?.siteName?.value} Newsletter <${siteSettings?.newsletterEmailFrom?.value || siteSettings?.emailFrom?.value}>`,
     to: email,
     subject: "Confirm your newsletter subscription",
-    react: NewsletterConfirmationTemplate({
+    react: createElement(NewsletterConfirmationTemplate, {
       confirmationUrl,
       recipientEmail: email,
     }),

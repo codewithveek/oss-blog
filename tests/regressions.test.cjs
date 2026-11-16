@@ -34,7 +34,7 @@ test('post creation returns the inserted post response', async () => {
 });
 
 test('dashboard middleware denies legacy tokens without permissions', () => {
-  const middleware = loadModule('src/middleware.ts', {
+  const middleware = loadModule('src/proxy.ts', {
     'next-auth/middleware': { withAuth: (options) => options },
   });
   const authorized = middleware.default.callbacks.authorized;
