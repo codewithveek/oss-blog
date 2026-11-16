@@ -31,7 +31,7 @@ export function ArticleView({
   relatedPosts?: PostSelect[];
 }) {
   const settings = useSiteConfig();
-  const { html, headings } = content;
+  const { html, headings, linkedPosts } = content;
   // Deep sub-headings would crowd the sidebar; keep the top three levels.
   const tocHeadings = headings.filter((heading) => heading.level <= 3);
 
@@ -92,7 +92,7 @@ export function ArticleView({
             </aside>
 
             <div className="min-w-0 max-w-[45rem]">
-              <ContentRenderer content={html} />
+              <ContentRenderer content={html} linkedPosts={linkedPosts} />
 
               {post.tags?.length > 0 && (
                 <ul className="mt-10 flex flex-wrap gap-2 border-t pt-6">

@@ -15,6 +15,7 @@ import {
   stripHtml,
 } from "@/src/utils";
 import { or, eq } from "drizzle-orm";
+import { canViewPost } from "@/src/lib/queries/post-by-path";
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -26,7 +27,9 @@ export async function GET(req: NextRequest, props: { params: Promise<{ slugOrPos
 
     const post = await getPost(slugOrPostId);
 
-    if (!post)
+    // Drafts, private and deleted posts are invisible to the public: the
+    // same 404 as a missing post, so their existence isn't revealed.
+    if (!post || post.status === "deleted" || !(await canViewPost(post)))
       return NextResponse.json(
         { data: null, message: "Post not found" },
         { status: 404 }

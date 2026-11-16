@@ -1,142 +1,77 @@
+"use client";
+import { memo, PropsWithChildren } from "react";
+import { ChevronDownIcon } from "lucide-react";
+import type { NodeViewProps } from "@tiptap/core";
+import { NodeViewContent } from "@tiptap/react";
 import {
-  Box,
-  Button,
-  HStack,
-  Menu,
-  MenuButton,
-  MenuItem,
-  MenuList,
-  Stack,
-  useColorModeValue,
-} from "@chakra-ui/react";
-import { NodeViewProps } from "@tiptap/core";
-import { NodeViewContent, NodeViewWrapper } from "@tiptap/react";
-import React, { PropsWithChildren } from "react";
-import { memo, useEffect, useMemo, useState } from "react";
+  Callout,
+  calloutLabel,
+  CALLOUT_VARIANTS,
+  isCalloutVariant,
+} from "@/src/components/content/callout";
 import {
-  LuCircleCheck,
-  LuChevronDown,
-  LuQuote,
-  LuTextQuote,
-} from "react-icons/lu";
-import {
-  LuInfo,
-  LuCircleAlert,
-  LuCircleCheckBig,
-  LuTriangleAlert,
-} from "react-icons/lu";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/src/components/ui/dropdown-menu";
 
 interface PenstackBlockquoteRendererProps {
   isEditing?: boolean;
   node: Partial<NodeViewProps["node"]>;
-  updateAttributes?: (attrs: Record<string, any>) => void;
+  updateAttributes?: (attrs: Record<string, unknown>) => void;
 }
-const PenstackBlockquoteRenderer: React.FC<
-  PropsWithChildren<PenstackBlockquoteRendererProps>
-> = ({ isEditing = true, node, updateAttributes, children }) => {
-  const [selectedVariant, setSelectedVariant] = useState<
-    "plain" | "warning" | "info" | "success" | "danger"
-  >(node?.attrs?.variant || "plain");
-  const blockquoteVariants = useMemo(
-    () => ["plain", "warning", "info", "success", "danger"] as const,
-    []
-  );
-  const borderColor = useColorModeValue("gray.200", "gray.600");
-  const blockquoteStyles = {
-    plain: {
-      bg: useColorModeValue("gray.100", "whiteAlpha.200"),
-      icon: LuQuote,
-      iconColor: useColorModeValue("gray.500", "gray.200"),
-    },
-    warning: {
-      bg: useColorModeValue("orange.100", "orange.900"),
-      icon: LuTriangleAlert,
-      iconColor: useColorModeValue("orange.500", "orange.200"),
-    },
-    info: {
-      bg: useColorModeValue("blue.100", "blue.900"),
-      icon: LuInfo,
-      iconColor: useColorModeValue("blue.500", "blue.200"),
-    },
-    success: {
-      bg: useColorModeValue("green.50", "green.900"),
-      icon: LuCircleCheck,
-      iconColor: useColorModeValue("green.500", "green.200"),
-    },
-    danger: {
-      bg: useColorModeValue("red.100", "red.900"),
-      icon: LuCircleAlert,
-      iconColor: useColorModeValue("red.500", "red.200"),
-    },
-  };
 
-  const blockquote = (
-    <Box
-      as="blockquote"
-      p={4}
-      my={isEditing ? 0 : 4}
-      rounded={"lg"}
-      roundedTop={isEditing ? 0 : "lg"}
-      bg={blockquoteStyles[selectedVariant].bg}
-    >
-      <HStack align="flex-start" spacing={3} fontWeight={500}>
-        {blockquoteStyles[selectedVariant].icon && (
-          <Box color={blockquoteStyles[selectedVariant]?.iconColor} mt={1}>
-            {React.createElement(blockquoteStyles[selectedVariant].icon, {
-              size: 20,
-            })}
-          </Box>
-        )}
-        <Box flex={1}>{isEditing ? <NodeViewContent /> : children}</Box>
-      </HStack>
-    </Box>
-  );
+/**
+ * Quote or callout block. In the editor it adds a picker for the variant;
+ * outside it renders like the article page.
+ */
+function PenstackBlockquoteRenderer({
+  isEditing = true,
+  node,
+  updateAttributes,
+  children,
+}: PropsWithChildren<PenstackBlockquoteRendererProps>) {
+  const variant = isCalloutVariant(node?.attrs?.variant) ? node.attrs.variant : "plain";
+  const body = isEditing ? <NodeViewContent /> : children;
+
+  const block =
+    variant === "plain" ? (
+      <blockquote className="my-0">{body}</blockquote>
+    ) : (
+      <Callout variant={variant} className="my-0">
+        {body}
+      </Callout>
+    );
+
+  if (!isEditing) return <div className="my-7">{block}</div>;
+
   return (
-    <>
-      {isEditing ? (
-        <>
-          <Stack spacing={0} my={6}>
-            <HStack
-              justify={"flex-end"}
-              roundedTop={"lg"}
-              contentEditable={false}
-              border={"1px solid"}
-              borderColor={borderColor}
-            >
-              <Menu>
-                <MenuButton
-                  variant={"ghost"}
-                  textTransform={"capitalize"}
-                  as={Button}
-                  size={"xs"}
-                  rightIcon={<LuChevronDown />}
-                >
-                  {selectedVariant}
-                </MenuButton>
-                <MenuList>
-                  {blockquoteVariants.map((variant) => (
-                    <MenuItem
-                      key={variant}
-                      onClick={() => {
-                        updateAttributes?.({
-                          variant,
-                        });
-                        setSelectedVariant(variant);
-                      }}
-                    >
-                      {variant}
-                    </MenuItem>
-                  ))}
-                </MenuList>
-              </Menu>
-            </HStack>
-            {blockquote}
-          </Stack>
-        </>
-      ) : (
-        blockquote
-      )}
-    </>
+    <div className="group/quote relative my-7">
+      <div
+        contentEditable={false}
+        className="absolute -top-3 right-2 z-10 opacity-0 transition-opacity group-focus-within/quote:opacity-100 group-hover/quote:opacity-100"
+      >
+        <DropdownMenu>
+          <DropdownMenuTrigger className="inline-flex h-7 items-center gap-1 rounded-md border bg-background px-2 text-xs font-medium shadow-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
+            {calloutLabel(variant)}
+            <ChevronDownIcon className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {CALLOUT_VARIANTS.map((option) => (
+              <DropdownMenuItem
+                key={option}
+                onClick={() => updateAttributes?.({ variant: option })}
+              >
+                {calloutLabel(option)}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {block}
+    </div>
   );
-};
+}
+
 export default memo(PenstackBlockquoteRenderer);

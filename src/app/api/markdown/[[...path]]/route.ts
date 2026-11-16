@@ -1,16 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
-import { db } from "@/src/db";
-import { posts } from "@/src/db/schemas";
 import { withBasePath } from "@/src/lib/base-path";
 import {
-  getLinkedPostIds,
   htmlPageToMarkdown,
   postListToMarkdown,
   postToMarkdown,
-  type LinkedPost,
 } from "@/src/lib/content/markdown";
 import { decodePostHtml } from "@/src/lib/content/sanitize";
+import { getLinkedPosts } from "@/src/lib/queries/linked-posts";
 import {
   findPostByPath,
   getPostPath,
@@ -128,25 +124,7 @@ async function renderListing(segments: string[]) {
 
 /** Titles and URLs for post cards embedded in a post, published ones only. */
 async function resolveLinkedPosts(content: string | null) {
-  const ids = getLinkedPostIds(decodePostHtml(content));
-  const linked = new Map<string, LinkedPost>();
-  if (!ids.length) return linked;
-
-  const rows = await db.query.posts.findMany({
-    where: and(
-      inArray(posts.post_id, ids),
-      eq(posts.status, "published"),
-      or(isNull(posts.visibility), eq(posts.visibility, "public"))
-    ),
-    with: { category: { columns: { slug: true } } },
-  });
-  for (const row of rows) {
-    linked.set(row.post_id, {
-      title: row.title || "Untitled",
-      url: generatePostUrl(row as Parameters<typeof generatePostUrl>[0]),
-    });
-  }
-  return linked;
+  return new Map(Object.entries(await getLinkedPosts(decodePostHtml(content))));
 }
 
 /**

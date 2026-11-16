@@ -1,101 +1,90 @@
 import React, { memo } from "react";
 import parse, {
   domToReact,
-  HTMLReactParserOptions,
-  Element,
   DOMNode,
+  Element,
+  HTMLReactParserOptions,
 } from "html-react-parser";
+import { Callout, isCalloutVariant } from "@/src/components/content/callout";
+import { CodeBlock } from "@/src/components/content/code-block";
+import { PostCards } from "@/src/components/content/post-cards";
+import { TweetEmbed } from "@/src/components/content/tweet-embed";
+import { YouTubeEmbed } from "@/src/components/content/youtube-embed";
+import type { LinkedPost } from "@/src/lib/queries/linked-posts";
 import { cn } from "@/src/lib/utils";
-import { MiniPostCardRenderer } from "../MiniPostCardRenderer";
-import { PenstackYouTubeEmbed } from "../YoutubeEmbedRenderer";
-import { PenstackTwitterEmbed } from "../TwitterEmbedRenderer";
-import { PenstackCodeBlockRenderer } from "../PenstackCodeBlockRenderer";
-import PenstackBlockquoteRenderer from "../PenstackBlockquoteRenderer";
 
 interface ContentRendererProps {
+  /** Sanitized post HTML (see lib/content/sanitize). */
   content: string;
+  /** Posts referenced by post cards, resolved on the server. */
+  linkedPosts?: Record<string, LinkedPost>;
   className?: string;
 }
 
 /**
- * Renders stored post HTML. Standard elements are left as plain HTML and
- * styled by `.prose-article`; only Penstack's custom blocks (code, callouts,
- * embeds, post cards) are swapped for React components.
+ * Renders post HTML. Standard elements stay plain HTML, styled by
+ * `.prose-article`; Penstack's custom blocks (code, callouts, embeds, post
+ * cards) become components.
  */
 export const ContentRenderer: React.FC<ContentRendererProps> = memo(
-  ({ content, className }) => {
+  ({ content, linkedPosts = {}, className }) => {
     const options: HTMLReactParserOptions = {
       replace: (domNode) => {
         if (!(domNode instanceof Element) || !domNode.attribs) return;
-        const children = () =>
-          domToReact(domNode.children as DOMNode[], options);
+        const attrs = domNode.attribs;
+        const children = () => domToReact(domNode.children as DOMNode[], options);
 
+        // Code arrives highlighted from the server; keep its markup and add
+        // the header with the language and a copy button.
         if (domNode.name === "pre") {
           const code = domNode.children.find(
-            (child): child is Element =>
-              child instanceof Element && child.name === "code"
+            (child): child is Element => child instanceof Element && child.name === "code"
           );
           if (code) {
             const language =
-              domNode.attribs.language ||
-              (code.attribs.class || "").replace("language-", "");
-            const text =
-              (code.children[0] as DOMNode & { data?: string })?.data || "";
-            return <PenstackCodeBlockRenderer language={language} code={text} />;
+              attrs["data-language"] ||
+              attrs.language ||
+              (code.attribs.class || "").match(/language-([\w+#-]+)/)?.[1] ||
+              "";
+            return (
+              <CodeBlock language={language} code={textContent(code)}>
+                <code className={code.attribs.class}>
+                  {domToReact(code.children as DOMNode[], options)}
+                </code>
+              </CodeBlock>
+            );
           }
         }
 
-        switch (domNode.attribs["data-type"]) {
-          case "post-card":
-            return (
-              <MiniPostCardRenderer
-                isEditing={false}
-                node={{
-                  attrs: {
-                    postIds: domNode.attribs.postids,
-                    customTitle: domNode.attribs.customtitle,
-                  },
-                }}
-              />
-            );
+        switch (attrs["data-type"]) {
+          case "post-card": {
+            const posts = (attrs.postids || "")
+              .split(",")
+              .map((id) => linkedPosts[id.trim()])
+              .filter((post): post is LinkedPost => !!post);
+            return <PostCards title={attrs.customtitle} posts={posts} />;
+          }
           case "penstack-youtube-embed":
-            return (
-              <PenstackYouTubeEmbed
-                isEditing={false}
-                node={{
-                  attrs: {
-                    videoId: domNode.attribs.videoid,
-                    title: domNode.attribs.title,
-                  },
-                }}
-              />
+            return attrs.videoid ? (
+              <YouTubeEmbed videoId={attrs.videoid} title={attrs.title} />
+            ) : (
+              <></>
             );
           case "penstack-twitter-embed":
-            return (
-              <PenstackTwitterEmbed
-                isEditing={false}
-                node={{
-                  attrs: {
-                    tweetId: domNode.attribs.tweetid,
-                    caption: domNode.attribs.caption,
-                    username: domNode.attribs.username,
-                  },
-                }}
-              />
+            return attrs.tweetid ? (
+              <TweetEmbed tweetId={attrs.tweetid} username={attrs.username} caption={attrs.caption} />
+            ) : (
+              <></>
             );
+          case "table-of-contents":
+            // The article page has its own contents list.
+            return <></>;
         }
 
-        // Plain quotes use the theme's prose style; only callout variants
-        // need the richer component.
-        if (domNode.name === "blockquote" && domNode.attribs.variant) {
-          return (
-            <PenstackBlockquoteRenderer
-              isEditing={false}
-              node={{ attrs: { variant: domNode.attribs.variant } }}
-            >
-              {children()}
-            </PenstackBlockquoteRenderer>
-          );
+        // Plain quotes use the prose style; coloured variants become callouts.
+        const variant = attrs.variant || attrs["data-variant"];
+        if (domNode.name === "blockquote" && variant !== "plain" && isCalloutVariant(variant)) {
+          return <Callout variant={variant}>{children()}</Callout>;
         }
 
         if (domNode.name === "table") {
@@ -107,10 +96,10 @@ export const ContentRenderer: React.FC<ContentRendererProps> = memo(
         }
 
         if (domNode.name === "a") {
-          const external = domNode.attribs.target === "_blank";
+          const external = attrs.target === "_blank";
           return (
             <a
-              href={domNode.attribs.href}
+              href={attrs.href}
               target={external ? "_blank" : undefined}
               rel={external ? "noopener noreferrer" : undefined}
             >
@@ -122,21 +111,22 @@ export const ContentRenderer: React.FC<ContentRendererProps> = memo(
         if (domNode.name === "img") {
           return (
             // eslint-disable-next-line @next/next/no-img-element -- post images come from arbitrary hosts
-            <img
-              src={domNode.attribs.src}
-              alt={domNode.attribs.alt || ""}
-              loading="lazy"
-            />
+            <img src={attrs.src} alt={attrs.alt || ""} loading="lazy" />
           );
         }
       },
     };
 
-    return (
-      <div className={cn("prose-article", className)}>
-        {parse(content, options)}
-      </div>
-    );
+    return <div className={cn("prose-article", className)}>{parse(content, options)}</div>;
   }
 );
 ContentRenderer.displayName = "ContentRenderer";
+
+/** Plain text of a parsed node, e.g. the code inside a highlighted block. */
+function textContent(node: DOMNode): string {
+  if ("data" in node && typeof node.data === "string") return node.data;
+  if ("children" in node && Array.isArray(node.children)) {
+    return (node.children as DOMNode[]).map(textContent).join("");
+  }
+  return "";
+}

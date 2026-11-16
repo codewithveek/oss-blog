@@ -5,6 +5,8 @@ import BlogPage from "@/src/app/components/blog";
 import { stripBasePath, withBasePath } from "@/src/lib/base-path";
 import { prepareHeadings } from "@/src/lib/content/headings";
 import { decodePostHtml } from "@/src/lib/content/sanitize";
+import { highlightCodeBlocks } from "@/src/lib/content/highlight";
+import { getLinkedPosts } from "@/src/lib/queries/linked-posts";
 import {
   canViewPost,
   findPostByPath,
@@ -128,7 +130,11 @@ export default async function DynamicPage(props: PageProps) {
 
   const relatedPosts = await getRelatedPosts(post);
   // Sanitize and index headings on the server; the client gets safe HTML.
-  const content = prepareHeadings(decodePostHtml(post.content));
+  const safeHtml = decodePostHtml(post.content);
+  const content = {
+    ...prepareHeadings(highlightCodeBlocks(safeHtml)),
+    linkedPosts: await getLinkedPosts(safeHtml),
+  };
   return <BlogPage post={post} content={content} relatedPosts={relatedPosts} />;
 }
 

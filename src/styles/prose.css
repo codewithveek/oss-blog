@@ -176,3 +176,7 @@
   color: inherit;
   padding-inline: 0.125em;
 }
+
+.prose-article :is(th, td) > p {
+  margin: 0;
+}

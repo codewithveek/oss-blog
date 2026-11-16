@@ -1,113 +1,40 @@
-import { Link } from "@chakra-ui/next-js";
-import {
-  Box,
-  useColorMode,
-  Card,
-  CardBody,
-  Textarea,
-  Stack,
-  Skeleton,
-  SkeletonText,
-  HStack,
-  SkeletonCircle,
-  Text,
-} from "@chakra-ui/react";
+"use client";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
-import Script from "next/script";
-import { ChangeEvent, memo, useEffect, useState } from "react";
-import { TwitterTweetEmbed } from "react-twitter-embed";
+import { TweetEmbed } from "@/src/components/content/tweet-embed";
 
 interface PenstackTwitterEmbedProps {
   isEditing?: boolean;
   node: Partial<NodeViewProps["node"]>;
-  updateAttributes?: (attrs: Record<string, any>) => void;
+  updateAttributes?: (attrs: Record<string, unknown>) => void;
 }
 
-export const PenstackTwitterEmbed: React.FC<PenstackTwitterEmbedProps> = ({
+/** X post block; in the editor it adds an optional caption field. */
+export function PenstackTwitterEmbed({
   node,
   isEditing = true,
   updateAttributes,
-}) => {
-  const { colorMode } = useColorMode();
-  const [hasTweet, setHasTweet] = useState(true);
-  const handleCaptionChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-    updateAttributes?.({ caption: e.target.value });
-  };
+}: PenstackTwitterEmbedProps) {
+  const tweetId = node?.attrs?.tweetId;
+  if (!tweetId) return null;
 
-  if (!node?.attrs?.tweetId) return null;
-  const content = (
-    <Card maxW="full">
-      <CardBody>
-        <Stack spacing={2}>
-          <Box>
-            <TwitterTweetEmbed
-              tweetId={node.attrs.tweetId}
-              onLoad={(e) => {
-                setHasTweet(e);
-              }}
-              placeholder={
-                <Stack>
-                  <HStack>
-                    <SkeletonCircle size="10" />
-                    <SkeletonText noOfLines={1} width="60%" rounded={"xl"} />
-                  </HStack>
-                  <SkeletonText noOfLines={4} spacing="4" rounded={"xl"} />
-                  <Skeleton height="150px" mt={4} rounded={"xl"} />
-                </Stack>
-              }
-            />
-            {!hasTweet && (
-              <Box>
-                <Text>
-                  Sorry, we couldn&apos;t load the tweet. Please try again
-                  later.
-                </Text>
-                <Link
-                  color={"brand.500"}
-                  textDecor={"underline"}
-                  isExternal
-                  href={`https://x.com/${node.attrs?.username || "x"}/status/${node.attrs.tweetId}`}
-                >
-                  View tweet
-                </Link>
-              </Box>
-            )}
-            {hasTweet && isEditing && (
-              <Textarea
-                rows={2}
-                border="none"
-                borderBottom="1px solid"
-                borderColor="gray.300"
-                placeholder="Add caption (optional)"
-                value={node.attrs.caption || ""}
-                variant=""
-                onChange={handleCaptionChange}
-                resize="none"
-              />
-            )}
-          </Box>
+  if (!isEditing) {
+    return (
+      <TweetEmbed tweetId={tweetId} username={node.attrs?.username} caption={node.attrs?.caption} />
+    );
+  }
 
-          {!isEditing && node.attrs.caption && (
-            <Box fontSize="md" fontWeight="semibold">
-              {node.attrs.caption}
-            </Box>
-          )}
-        </Stack>
-      </CardBody>
-    </Card>
-  );
   return (
-    <>
-      <Script
-        src="https://platform.twitter.com/widgets.js"
-        async
-        onLoad={() => {
-          console.log("Twitter script loaded");
-        }}
-      />{" "}
-      {isEditing ? <NodeViewWrapper>{content}</NodeViewWrapper> : content}
-    </>
+    <NodeViewWrapper>
+      <div contentEditable={false}>
+        <TweetEmbed tweetId={tweetId} username={node.attrs?.username} />
+        <input
+          value={node.attrs?.caption || ""}
+          onChange={(event) => updateAttributes?.({ caption: event.target.value })}
+          placeholder="Add a caption (optional)"
+          aria-label="Post caption"
+          className="-mt-5 mb-6 w-full border-0 bg-transparent text-center text-sm text-subtle-foreground outline-none placeholder:text-subtle-foreground/70 focus-visible:text-foreground"
+        />
+      </div>
+    </NodeViewWrapper>
   );
-};
-
-PenstackTwitterEmbed.displayName = "TwitterEmbed";
+}

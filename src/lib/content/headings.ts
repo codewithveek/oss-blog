@@ -1,9 +1,12 @@
+import type { LinkedPost } from "@/src/lib/queries/linked-posts";
 import { generateSlug, stripHtml } from "@/src/utils";
 
 /** Post HTML that is safe to render, plus its headings for navigation. */
 export interface PreparedContent {
   html: string;
   headings: ContentHeading[];
+  /** Posts referenced by post cards, keyed by post_id. */
+  linkedPosts?: Record<string, LinkedPost>;
 }
 
 export interface ContentHeading {

@@ -1,0 +1,86 @@
+/*
+ * Highlighted code blocks in articles. Token colours come from the theme
+ * (--code-*), so a theme can restyle code without touching this file.
+ */
+.code-block {
+  background: var(--code-background);
+  border: 1px solid var(--code-border);
+  border-radius: var(--radius);
+  color: var(--code-foreground);
+  margin-block: 1.75em;
+  overflow: hidden;
+}
+
+.code-block pre {
+  font-family: var(--font-mono, ui-monospace), SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  margin: 0;
+  max-height: 32rem;
+  overflow: auto;
+  padding: 1rem 1.25rem;
+  tab-size: 2;
+}
+
+.code-block code {
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+  padding: 0;
+}
+
+.code-block .hljs-comment,
+.code-block .hljs-quote {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.code-block .hljs-keyword,
+.code-block .hljs-selector-tag,
+.code-block .hljs-doctag {
+  color: var(--code-keyword);
+}
+
+.code-block .hljs-string,
+.code-block .hljs-symbol,
+.code-block .hljs-bullet,
+.code-block .hljs-addition {
+  color: var(--code-string);
+}
+
+.code-block .hljs-number,
+.code-block .hljs-literal,
+.code-block .hljs-built_in,
+.code-block .hljs-type,
+.code-block .hljs-params,
+.code-block .hljs-meta {
+  color: var(--code-number);
+}
+
+.code-block .hljs-title,
+.code-block .hljs-section,
+.code-block .hljs-title.function_ {
+  color: var(--code-title);
+}
+
+.code-block .hljs-variable,
+.code-block .hljs-template-variable,
+.code-block .hljs-attr,
+.code-block .hljs-attribute,
+.code-block .hljs-tag,
+.code-block .hljs-name,
+.code-block .hljs-regexp,
+.code-block .hljs-selector-id,
+.code-block .hljs-selector-class,
+.code-block .hljs-deletion {
+  color: var(--code-variable);
+}
+
+.code-block .hljs-emphasis {
+  font-style: italic;
+}
+
+.code-block .hljs-strong {
+  font-weight: 700;
+}

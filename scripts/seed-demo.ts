@@ -510,6 +510,72 @@ async function seed() {
     ]);
     console.log("✅ Comments added");
   }
+
+  await seedShowcase(authorIds.get("phoenix")!, categoryIds.get("engineering")!);
+}
+
+const SHOWCASE_SLUG = "formatting-showcase";
+
+/**
+ * One article that uses every block the editor offers, for checking themes
+ * and renderers: code, callouts, a table, embeds and post cards.
+ */
+async function seedShowcase(authorId: string, categoryId: number) {
+  const exists = await db.query.posts.findFirst({ where: eq(posts.slug, SHOWCASE_SLUG) });
+  if (exists) return;
+
+  const linked = await db.query.posts.findMany({
+    where: inArray(posts.slug, ["async-communication-that-works", "writing-code-reviews-people-look-forward-to"]),
+    columns: { post_id: true },
+  });
+  const code = (text: string) =>
+    text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  const content = [
+    "<p>This article exists to show every content block in one place. Use it to check a theme in light and dark mode.</p>",
+    "<h2>Text and lists</h2>",
+    '<p>Body text with <strong>bold</strong>, <em>italic</em>, <mark>highlighted</mark>, <code>inline code</code> and a <a href="https://llmstxt.org" target="_blank">link</a>.</p>',
+    "<ol><li><p>An ordered list</p></li><li><p>With a second item</p></li></ol>",
+    "<blockquote><p>A plain quote uses the article's quote style.</p></blockquote>",
+    "<h2>Callouts</h2>",
+    ...(["info", "success", "warning", "danger"] as const).map(
+      (variant) =>
+        `<blockquote variant="${variant}" data-variant="${variant}"><p>This is a <strong>${variant}</strong> callout.</p></blockquote>`
+    ),
+    "<h2>Code</h2>",
+    `<pre language="typescript"><code class="language-typescript">${code(
+      'type Post = { title: string; tags: string[] };\n\n// Only published posts are public.\nexport function isPublic(post: Post & { status: string }) {\n  return post.status === "published";\n}'
+    )}</code></pre>`,
+    `<pre language="bash"><code class="language-bash">${code("pnpm install\npnpm db:seed-demo")}</code></pre>`,
+    "<h2>Table</h2>",
+    "<table><thead><tr><th><p>Block</p></th><th><p>Markdown</p></th></tr></thead><tbody><tr><td><p>Callout</p></td><td><p>Labelled quote</p></td></tr><tr><td><p>Code</p></td><td><p>Fenced, with language</p></td></tr></tbody></table>",
+    "<h2>Embeds</h2>",
+    '<div data-type="penstack-youtube-embed" videoid="aqz-KE-bpKQ" title="Big Buck Bunny"></div>',
+    '<div data-type="penstack-twitter-embed" tweetid="20" username="jack" caption="The first post on Twitter."></div>',
+    "<h2>Related posts</h2>",
+    linked.length
+      ? `<div data-type="post-card" postids="${linked.map((post) => post.post_id).join(",")}" customtitle="Read next"></div>`
+      : "",
+  ].join("");
+
+  const date = daysAgo(1);
+  await db.insert(posts).values({
+    post_id: IdGenerator.uuid(),
+    title: "Formatting showcase",
+    slug: SHOWCASE_SLUG,
+    summary: "Every content block in one article: text, callouts, code, tables, embeds and post cards.",
+    content,
+    status: "published",
+    visibility: "public",
+    author_id: authorId,
+    category_id: categoryId,
+    reading_time: 2,
+    allow_comments: false,
+    send_newsletter: false,
+    created_at: date,
+    updated_at: date,
+  });
+  console.log("✅ Formatting showcase created");
 }
 
 async function remove() {

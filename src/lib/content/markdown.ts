@@ -8,6 +8,7 @@ import { decodePostHtml, sanitizePostHtml } from "./sanitize";
 
 /** Title and URL of a post referenced by an embedded post card. */
 export type LinkedPost = { title: string; url: string };
+// The richer type with excerpt and image lives in lib/queries/linked-posts.
 
 type Element = HTMLElement;
 
@@ -282,12 +283,6 @@ export function postListToMarkdown({
     .concat("\n");
 }
 
-/** Post-card ids referenced in a post body, for resolving titles up front. */
-export function getLinkedPostIds(html: string) {
-  return [...html.matchAll(/postids="([^"]*)"/g)].flatMap((match) =>
-    match[1].split(",").map((id) => id.trim()).filter(Boolean)
-  );
-}
 
 function yamlString(value: string) {
   return JSON.stringify(value);

@@ -52,6 +52,18 @@
   /* Layout */
   --container-page: 80rem;
   --header-height: 4.5rem;
+
+  /* Code blocks: a dark surface in both modes, with syntax colours. */
+  --code-background: #0c111d;
+  --code-foreground: #e4e7ec;
+  --code-border: #1f242f;
+  --code-muted: #98a2b3;
+  --code-comment: #7d8590;
+  --code-keyword: #8ea2f8;
+  --code-string: #75e0a7;
+  --code-number: #fdb022;
+  --code-title: #fde272;
+  --code-variable: #f97066;
 }
 
 .dark,

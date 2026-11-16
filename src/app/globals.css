@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "../themes/clarity/theme.css";
-@import "../styles/prose.css";
+@import "../styles/prose.css" layer(components);
+@import "../styles/code.css" layer(components);
 @import "./tiptap.css";
 
 /* Dark styles follow the theme attribute on <html> (or a .dark ancestor). */
