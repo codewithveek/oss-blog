@@ -52,7 +52,19 @@ export const chakraTheme = extendTheme(
     colors: {
       charcoalBlack: "#121212",
       customBlue: "#0070f3",
-      brand: { ...baseTheme.colors.green },
+      // Matches the Clarity theme primary so remaining Chakra screens stay on-brand.
+      brand: {
+        50: "#eef2ff",
+        100: "#dbe3ff",
+        200: "#bccafe",
+        300: "#8ea2f8",
+        400: "#4f6ef2",
+        500: "#1d3aa8",
+        600: "#17308d",
+        700: "#132774",
+        800: "#0f1f5c",
+        900: "#0b1746",
+      },
     },
     sizes,
     styles: {
@@ -90,3 +102,10 @@ export const chakraTheme = extendTheme(
   }),
   withDefaultColorScheme({ colorScheme: "brand" })
 );
+
+// Chakra's default global styles set a border and placeholder colour on every
+// element. Those unlayered rules would override Tailwind's utilities, so they
+// are dropped; Tailwind's base layer provides the same defaults from tokens.
+const globalStyles = chakraTheme.styles.global as Record<string, unknown>;
+delete globalStyles["*, *::before, *::after"];
+delete globalStyles["*::placeholder"];

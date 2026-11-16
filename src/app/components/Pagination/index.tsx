@@ -74,7 +74,7 @@ const Pagination = ({
                 colorScheme="gray"
                 aria-label={`Page ${page}`}
                 key={page}
-                variant={currentPage === page ? "solid" : "outline"}
+                variant={currentPage === page ? "solid" : "outline-solid"}
                 className="min-w-[40px]"
                 onClick={() => onPageChange(page as number)}
                 isDisabled={isLoading}

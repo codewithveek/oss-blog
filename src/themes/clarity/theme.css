@@ -1,0 +1,91 @@
+/*
+ * Clarity — the default Penstack theme.
+ *
+ * A theme is nothing more than values for the tokens below. Components never
+ * reference raw colors; they use the Tailwind utilities generated from these
+ * tokens (bg-background, text-muted-foreground, border-border, ...), so a new
+ * theme only needs to copy this file and change the values.
+ *
+ * Dark values apply when the document has `.dark` or `data-theme="dark"`.
+ */
+:root {
+  /* Surfaces */
+  --background: #ffffff;
+  --foreground: #101828;
+  --surface: #f9fafb;
+  --card: #ffffff;
+  --card-foreground: #101828;
+  --popover: #ffffff;
+  --popover-foreground: #101828;
+
+  /* Brand */
+  --primary: #1d3aa8;
+  --primary-hover: #17308d;
+  --primary-foreground: #ffffff;
+  --brand: #2647c9;
+
+  /* Neutrals */
+  --secondary: #f2f4f7;
+  --secondary-foreground: #344054;
+  --muted: #f2f4f7;
+  --muted-foreground: #475467;
+  --subtle-foreground: #667085;
+  --accent: #f2f4f7;
+  --accent-foreground: #101828;
+
+  /* Feedback */
+  --destructive: #d92d20;
+  --success: #079455;
+  --warning: #dc6803;
+
+  /* Lines and focus */
+  --border: #eaecf0;
+  --input: #d0d5dd;
+  --ring: #8098f9;
+
+  /* Shape and depth */
+  --radius: 0.5rem;
+  --shadow-xs: 0 1px 2px 0 rgb(16 24 40 / 0.05);
+  --shadow-card: 0 1px 3px 0 rgb(16 24 40 / 0.1), 0 1px 2px -1px rgb(16 24 40 / 0.1);
+  --shadow-overlay: 0 12px 16px -4px rgb(16 24 40 / 0.08), 0 4px 6px -2px rgb(16 24 40 / 0.03);
+
+  /* Layout */
+  --container-page: 80rem;
+  --header-height: 4.5rem;
+}
+
+.dark,
+[data-theme="dark"] {
+  --background: #0c111d;
+  --foreground: #f5f5f6;
+  --surface: #121826;
+  --card: #121826;
+  --card-foreground: #f5f5f6;
+  --popover: #161b26;
+  --popover-foreground: #f5f5f6;
+
+  --primary: #4f6ef2;
+  --primary-hover: #6682f5;
+  --primary-foreground: #ffffff;
+  --brand: #8ea2f8;
+
+  --secondary: #1f242f;
+  --secondary-foreground: #cecfd2;
+  --muted: #1f242f;
+  --muted-foreground: #a4a9b4;
+  --subtle-foreground: #858b98;
+  --accent: #1f242f;
+  --accent-foreground: #f5f5f6;
+
+  --destructive: #f97066;
+  --success: #47cd89;
+  --warning: #fdb022;
+
+  --border: #1f242f;
+  --input: #333741;
+  --ring: #6682f5;
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
+  --shadow-overlay: 0 12px 16px -4px rgb(0 0 0 / 0.5), 0 4px 6px -2px rgb(0 0 0 / 0.3);
+}

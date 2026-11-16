@@ -8,6 +8,8 @@ import {
   permalinkFormats,
 } from "@/src/utils/permalink";
 import { getPostBySlug } from "@/src/lib/queries/post";
+import { getPosts } from "@/src/lib/queries/posts";
+import type { PostSelect } from "@/src/types";
 import {
   shortenText,
   stripHtml,
@@ -126,11 +128,44 @@ export default async function DynamicPage(props: PageProps) {
 
   const post = await getData(path, firstSegment);
   if (post) {
-    return <BlogPage post={post} />;
+    const relatedPosts = await getRelatedPosts(post);
+    return <BlogPage post={post} relatedPosts={relatedPosts} />;
   }
 
   return notFound();
 }
+/**
+ * Up to three other published posts, preferring the same category and
+ * topping up with the most recent ones. Never blocks the article on failure.
+ */
+async function getRelatedPosts(post: NonNullable<PostSelect>) {
+  const related = new Map<number, PostSelect>();
+  const collect = (candidates: PostSelect[]) => {
+    for (const candidate of candidates) {
+      if (candidate && candidate.id !== post.id && related.size < 3) {
+        related.set(candidate.id, candidate);
+      }
+    }
+  };
+
+  try {
+    if (post.category?.name) {
+      const sameCategory = await getPosts({
+        category: post.category.name,
+        limit: 4,
+      });
+      collect(sameCategory.data as PostSelect[]);
+    }
+    if (related.size < 3) {
+      const latest = await getPosts({ limit: 6 });
+      collect(latest.data as PostSelect[]);
+    }
+  } catch (error) {
+    console.error("Failed to load related posts:", error);
+  }
+  return [...related.values()];
+}
+
 async function isAllowedPrefix(path: string) {
   return path === defaultPermalinkPrefix;
 }

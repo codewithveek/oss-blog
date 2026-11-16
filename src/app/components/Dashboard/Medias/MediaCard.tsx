@@ -80,7 +80,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         w={"full"}
         h={250}
         overflow={"hidden"}
-        boxShadow={selected ? "outline" : "none"}
+        boxShadow={selected ? "outline-solid" : "none"}
         onClick={() => {
           handleSelectClick();
         }}

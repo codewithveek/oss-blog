@@ -1,26 +1,18 @@
 "use client";
 import { PropsWithChildren } from "react";
-import Header from "../Header";
-import Footer from "../Footer";
-import { Box, useColorModeValue } from "@chakra-ui/react";
+import { SiteFooter } from "@/src/components/site/site-footer";
+import { SiteHeader } from "@/src/components/site/site-header";
 import NetworkAvailabiltyCheck from "../NetworkAvailabiltyCheck";
 
-export default function PageWrapper({
-  children,
-  styleProps,
-  pt = "60px",
-}: PropsWithChildren<{
-  pt?: string | number | Record<string, string | number>;
-  styleProps?: Record<string, any>;
-}>) {
-  const bgColor = useColorModeValue("gray.100", "#121212");
+/** Public page shell: sticky header, page content, footer. */
+export default function PageWrapper({ children }: PropsWithChildren) {
   return (
     <NetworkAvailabiltyCheck>
-      <Box bg={bgColor} minH={"var(--chakra-vh)"} pt={pt} {...styleProps}>
-        <Header />
-        {children}
-        <Footer />
-      </Box>
+      <div className="flex min-h-dvh flex-col bg-background text-foreground">
+        <SiteHeader />
+        <main className="flex-1">{children}</main>
+        <SiteFooter />
+      </div>
     </NetworkAvailabiltyCheck>
   );
 }

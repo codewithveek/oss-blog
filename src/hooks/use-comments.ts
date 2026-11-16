@@ -1,0 +1,69 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { createComment, fetchComments } from "@/src/services/comments";
+import { useAuth } from "./useAuth";
+
+const DRAFT_KEY = "penstack:comment";
+
+/**
+ * Comment thread and composer for a post.
+ *
+ * Signed-out visitors can still write: on submit the draft is stored and
+ * `needsSignIn` turns true so the caller can prompt them; the draft is
+ * restored when they return.
+ */
+export function useComments(postId: string) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const queryKey = ["comments", postId];
+  const [draft, setDraft] = useState("");
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+
+  const { data: comments = [], isPending: isLoading } = useQuery({
+    queryKey,
+    queryFn: () => fetchComments(postId),
+  });
+
+  const { mutate, isPending: isPosting } = useMutation({
+    mutationFn: (content: string) => createComment(postId, content),
+    onSuccess: () => {
+      setDraft("");
+      toast.success("Comment posted");
+      queryClient.invalidateQueries({ queryKey });
+    },
+    onError: () => toast.error("Your comment couldn't be posted. Try again."),
+  });
+
+  useEffect(() => {
+    const saved = localStorage.getItem(DRAFT_KEY);
+    if (saved) {
+      setDraft(saved);
+      localStorage.removeItem(DRAFT_KEY);
+    }
+  }, []);
+
+  function submit() {
+    const content = draft.trim();
+    if (!content) return;
+    if (!user) {
+      localStorage.setItem(DRAFT_KEY, content);
+      setNeedsSignIn(true);
+      return;
+    }
+    mutate(content);
+  }
+
+  return {
+    comments,
+    isLoading,
+    draft,
+    setDraft,
+    submit,
+    isPosting,
+    canSubmit: draft.trim().length > 0 && !isPosting,
+    needsSignIn,
+    dismissSignIn: () => setNeedsSignIn(false),
+  };
+}

@@ -2,6 +2,7 @@
 
 const productionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 const nextConfig = {
+  agentRules: false,
   turbopack: {
     root: import.meta.dirname,
   },

@@ -17,7 +17,7 @@ import { Newsletter } from "../../NewsLetter";
 import { useAuthor, useAuthorPosts } from "@/src/hooks";
 import Loader from "../../Loader";
 import PageWrapper from "../../PageWrapper";
-import { PostsCards } from "@/src/themes/smooth-land/PostsCards";
+import { PostGrid as PostsCards } from "@/src/components/site/post-card";
 
 const AuthorPage = ({ username }: { username: string }) => {
   const bgColor = useColorModeValue("gray.100", "inherit");

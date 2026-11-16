@@ -1,6 +1,7 @@
 import CategoryPage from "@/src/app/components/pages/CategoryPage";
 import { getPostsByCategory } from "@/src/lib/queries/category-posts";
 import { type Metadata } from "next";
+import type { PostSelect } from "@/src/types";
 
 export async function generateMetadata(
   props: {
@@ -43,5 +44,10 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
   const posts = await getPostsByCategory({
     categoryNameOrSlugOrId: categoryName,
   });
-  return <CategoryPage posts={posts} categoryName={categoryName} />;
+  return (
+    <CategoryPage
+      posts={posts as unknown as PostSelect[]}
+      categoryName={categoryName}
+    />
+  );
 }

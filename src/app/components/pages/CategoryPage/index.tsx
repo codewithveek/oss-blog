@@ -1,35 +1,34 @@
 "use client";
-import { Box, Container, Heading, Text } from "@chakra-ui/react";
-
-import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import { Container } from "@/src/components/site/container";
+import { PageHeader } from "@/src/components/site/page-header";
+import { PostGrid } from "@/src/components/site/post-card";
 import { PostSelect } from "@/src/types";
-import { PostsCards } from "@/src/themes/smooth-land/PostsCards";
 import PageWrapper from "../../PageWrapper";
 
 export const CategoryPage = ({
   posts,
   categoryName,
 }: {
-  posts: any;
+  posts: PostSelect[];
   categoryName: string;
 }) => {
+  // Prefer the stored category name; the URL slug is only a fallback.
+  const title = posts?.[0]?.category?.name || categoryName.replace(/-/g, " ");
 
   return (
     <PageWrapper>
-      <Container maxW="container.xl" py={8}>
-        <Box mb={8}>
-          <Heading as="h1" size="2xl" mb={2}>
-            {categoryName}
-          </Heading>
-          <Text fontSize="lg">
-            Posts in <Text as={"strong"}>&quot;{categoryName}&quot; </Text>{" "}
-            category
-          </Text>
-        </Box>
-
-        <PostsCards posts={posts} />
+      <Container className="py-12 lg:py-20">
+        <PageHeader
+          eyebrow="Topic"
+          title={title}
+          description={`Every article filed under ${title}.`}
+          className="[&_h1]:capitalize"
+        />
+        <PostGrid
+          posts={posts}
+          emptyMessage="No articles in this topic yet."
+          className="mt-12"
+        />
       </Container>
     </PageWrapper>
   );
