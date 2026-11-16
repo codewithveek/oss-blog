@@ -1,7 +1,7 @@
 import { HStack, useColorModeValue } from "@chakra-ui/react";
 import {
   FacebookShareButton,
-  TwitterShareButton,
+  XShareButton,
   LinkedinShareButton,
   WhatsappShareButton,
   XIcon,
@@ -10,7 +10,6 @@ import {
   FacebookIcon,
   LinkedinIcon,
   WhatsappIcon,
-  FacebookShareCount,
 } from "react-share";
 
 export const ShareButtons: React.FC<{ url: string; title: string }> = ({
@@ -34,7 +33,6 @@ export const ShareButtons: React.FC<{ url: string; title: string }> = ({
     <HStack spacing={4}>
       <FacebookShareButton url={url} title={title}>
         <FacebookIcon {...shareButtonProps} />
-        <FacebookShareCount url={url} />
       </FacebookShareButton>
       <EmailShareButton
         subject={title}
@@ -45,15 +43,15 @@ export const ShareButtons: React.FC<{ url: string; title: string }> = ({
         <EmailIcon {...shareButtonProps} />
       </EmailShareButton>
 
-      <TwitterShareButton url={url} title={title}>
+      <XShareButton url={url} text={title}>
         <XIcon {...shareButtonProps} />
-      </TwitterShareButton>
+      </XShareButton>
 
-      <LinkedinShareButton url={url} title={title}>
+      <LinkedinShareButton url={url}>
         <LinkedinIcon {...shareButtonProps} />
       </LinkedinShareButton>
 
-      <WhatsappShareButton url={url} title={title}>
+      <WhatsappShareButton url={url} message={title}>
         <WhatsappIcon {...shareButtonProps} />
       </WhatsappShareButton>
     </HStack>

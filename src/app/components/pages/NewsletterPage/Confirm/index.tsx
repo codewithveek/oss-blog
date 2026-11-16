@@ -11,7 +11,7 @@ import {
   Spinner,
   Icon,
 } from "@chakra-ui/react";
-import { LuCheckCircle, LuMailWarning } from "react-icons/lu";
+import { LuCircleCheckBig, LuMailWarning } from "react-icons/lu";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 
@@ -81,7 +81,7 @@ export default function NewsletterConfirm() {
 
         {status === "success" && (
           <Box textAlign="center">
-            <Icon as={LuCheckCircle} w={16} h={16} color="green.500" mb={4} />
+            <Icon as={LuCircleCheckBig} w={16} h={16} color="green.500" mb={4} />
             <Heading size="lg" mb={4}>
               Subscription Confirmed!
             </Heading>

@@ -48,16 +48,20 @@ import { PageTitleHeader } from "../../../Dashboard/PageTitleCard";
 import {
   createColumnHelper,
   flexRender,
-  getCoreRowModel,
-  useReactTable,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
 import {
   LuExternalLink,
-  LuFileEdit,
+  LuFilePen,
   LuPlus,
   LuSearch,
   LuTrash2,
 } from "react-icons/lu";
+
+type PostRow = NonNullable<PostSelect>;
+const postTableFeatures = tableFeatures({});
+const emptyPosts: PostRow[] = [];
 
 const PostsDashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -77,9 +81,9 @@ const PostsDashboard = () => {
   });
   const { user } = useAuth();
 
-  const columnHelper = createColumnHelper<PostSelect>();
+  const columnHelper = createColumnHelper<typeof postTableFeatures, PostRow>();
 
-  const columns = [
+  const columns = columnHelper.columns([
     columnHelper.accessor("title", {
       header: "Title",
       cell: (info) => <Text noOfLines={2}>{info.getValue()}</Text>,
@@ -131,7 +135,7 @@ const PostsDashboard = () => {
             >
               <Tooltip label="Edit">
                 <IconButton
-                  icon={<LuFileEdit />}
+                  icon={<LuFilePen />}
                   as={Link}
                   href={`/dashboard/posts/edit/${post?.post_id}`}
                   aria-label="Edit"
@@ -156,7 +160,7 @@ const PostsDashboard = () => {
         );
       },
     }),
-  ];
+  ]);
 
   const fetchPosts = async () => {
     try {
@@ -206,10 +210,10 @@ const PostsDashboard = () => {
   const posts = data?.data;
   const totalPages = data?.meta?.totalPages;
 
-  const table = useReactTable({
-    data: posts || [],
+  const table = useTable({
+    features: postTableFeatures,
+    data: (posts as PostRow[] | undefined) ?? emptyPosts,
     columns,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   useEffect(() => {
@@ -348,7 +352,7 @@ const PostsDashboard = () => {
                     <Tbody>
                       {table.getRowModel().rows.map((row) => (
                         <Tr key={row.id}>
-                          {row.getVisibleCells().map((cell) => (
+                          {row.getAllCells().map((cell) => (
                             <Td key={cell.id}>
                               {flexRender(
                                 cell.column.columnDef.cell,

@@ -4,7 +4,7 @@ import {
   TPermissions,
 } from "@/src/types";
 import {
-  LuHome,
+  LuHouse,
   LuFileSpreadsheet,
   LuFileImage,
   LuUsers,
@@ -15,7 +15,7 @@ import {
 } from "react-icons/lu";
 
 const iconMap = {
-  LuHome,
+  LuHouse,
   LuFileSpreadsheet,
   LuFileImage,
   LuUsers,
@@ -53,7 +53,7 @@ const routePermissions = {
 
 export const dashboardNavLinks2: NavItemWithoutPermission[] = [
   {
-    iconName: "LuHome",
+    iconName: "LuHouse",
     label: "Overview",
     href: "/dashboard/overview",
   },

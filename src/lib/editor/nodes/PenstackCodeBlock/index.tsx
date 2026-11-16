@@ -17,7 +17,7 @@ import { NodeViewContent, NodeViewWrapper } from "@tiptap/react";
 import { memo, useMemo } from "react";
 import { LuChevronDown } from "react-icons/lu";
 
-import { FixedSizeList } from "react-window";
+import { List, type RowComponentProps } from "react-window";
 
 interface PenstackCodeblockComponentProps extends NodeViewProps {}
 
@@ -41,8 +41,7 @@ export const PenstackCodeblockComponent: React.FC<
     }),
     []
   );
-  const LanguageRow = memo(
-    ({ index, style }: { index: number; style: React.CSSProperties }) => {
+  const LanguageRow = ({ index, style }: RowComponentProps) => {
       const item = languages[index];
       const hoverBg = useColorModeValue("brand.100", "brand.500");
       const hoverColor = useColorModeValue("black", "white");
@@ -63,9 +62,7 @@ export const PenstackCodeblockComponent: React.FC<
           {item}
         </MenuItem>
       );
-    }
-  );
-  LanguageRow.displayName = "LanguageRow";
+  };
   return (
     <Stack
       as={NodeViewWrapper}
@@ -93,14 +90,13 @@ export const PenstackCodeblockComponent: React.FC<
                 </MenuButton>
               </DarkMode>
               <MenuList maxH={heights.listHeight} px={2}>
-                <FixedSizeList
-                  height={heights.listHeight}
-                  itemCount={languages?.length}
-                  itemSize={heights.itemHeight}
-                  width="100%"
-                >
-                  {LanguageRow}
-                </FixedSizeList>
+                <List
+                  rowComponent={LanguageRow}
+                  rowCount={languages?.length ?? 0}
+                  rowHeight={heights.itemHeight}
+                  rowProps={{}}
+                  style={{ height: heights.listHeight, width: "100%" }}
+                />
               </MenuList>
             </>
           )}

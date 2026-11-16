@@ -1,7 +1,5 @@
 import { Webhook } from "svix";
 import { NextRequest, NextResponse } from "next/server";
-import { headers } from "next/headers";
-import { WebhookRequiredHeaders } from "svix";
 import { db } from "@/src/db";
 import {
   emailEvents,
@@ -10,7 +8,6 @@ import {
 } from "@/src/db/schemas";
 import { eq } from "drizzle-orm";
 import { ResendWebhookEvent } from "@/src/types";
-import { IncomingMessage } from "http";
 
 export async function POST(req: NextRequest) {
   try {
@@ -68,25 +65,17 @@ async function verifyWebhookSignature(req: NextRequest) {
   const secret = process.env.RESEND_WEBHOOK_SECRET;
   if (!secret) throw new Error("RESEND_WEBHOOK_SECRET is not set");
 
-  console.log({
-    head: req.headers,
-    secret,
-    payload2: req.text(),
+  // Signature verification needs the exact raw body, so read it once as text.
+  const payload = await req.text();
+  const webhook = new Webhook(secret);
+  // Throws when the signature or timestamp is invalid.
+  webhook.verify(payload, {
+    "svix-id": req.headers.get("svix-id") ?? "",
+    "svix-timestamp": req.headers.get("svix-timestamp") ?? "",
+    "svix-signature": req.headers.get("svix-signature") ?? "",
   });
 
-  const payload = await req.json();
-  const reqHeaders = headers() as unknown as IncomingMessage["headers"] &
-    WebhookRequiredHeaders;
-
-  const webhook = new Webhook(secret);
-  const event = webhook.verify(payload, reqHeaders) as ResendWebhookEvent;
-  if (!event) {
-    throw new Error("Invalid webhook payload");
-  }
-  const body = JSON.stringify(event) as unknown as ResendWebhookEvent;
-  console.log({ body, event });
-
-  return body;
+  return JSON.parse(payload) as ResendWebhookEvent;
 }
 
 // TODO: fix this API

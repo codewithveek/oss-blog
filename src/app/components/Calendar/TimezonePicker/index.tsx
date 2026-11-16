@@ -16,7 +16,7 @@ import {
 import timezones from "@/src/lib/timezones.json";
 import { memo, useEffect, useState, useMemo, useCallback } from "react";
 import { LuChevronDown, LuSearch } from "react-icons/lu";
-import { FixedSizeList } from "react-window";
+import { List, type RowComponentProps } from "react-window";
 
 const ITEM_HEIGHT = 35;
 const LIST_HEIGHT = 280;
@@ -69,8 +69,7 @@ const TimezonePicker = ({
     onChange(selectedTimezone);
   }, [onChange, selectedTimezone]);
 
-  const TimezoneRow = memo(
-    ({ index, style }: { index: number; style: React.CSSProperties }) => {
+  const TimezoneRow = ({ index, style }: RowComponentProps) => {
       const item = flattenedTimezones[index];
       const borderBottomColor = useColorModeValue("gray.200", "gray.500");
       const hoverBg = useColorModeValue("brand.100", "brand.500");
@@ -120,10 +119,7 @@ const TimezonePicker = ({
           {item.name}
         </MenuItem>
       );
-    }
-  );
-
-  TimezoneRow.displayName = "TimezoneRow";
+  };
 
   return (
     <Stack gap={0}>
@@ -157,14 +153,13 @@ const TimezonePicker = ({
                 searchQuery={searchQuery}
                 setSearchQuery={searchCb}
               />
-              <FixedSizeList
-                height={LIST_HEIGHT}
-                itemCount={flattenedTimezones.length}
-                itemSize={ITEM_HEIGHT}
-                width="100%"
-              >
-                {TimezoneRow}
-              </FixedSizeList>
+              <List
+                rowComponent={TimezoneRow}
+                rowCount={flattenedTimezones.length}
+                rowHeight={ITEM_HEIGHT}
+                rowProps={{}}
+                style={{ height: LIST_HEIGHT, width: "100%" }}
+              />
             </MenuList>
           </>
         )}

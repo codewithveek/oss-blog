@@ -6,8 +6,8 @@ import {
   LuFileAudio,
   LuFileText,
   LuEye,
-  LuCheckSquare,
-  LuBoxSelect,
+  LuSquareCheck,
+  LuSquareDashed,
   LuSquare,
 } from "react-icons/lu";
 import {
@@ -120,7 +120,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               size="sm"
               aria-label="Select"
               icon={
-                selected ? <LuCheckSquare /> : <LuSquare fontWeight={500} />
+                selected ? <LuSquareCheck /> : <LuSquare fontWeight={500} />
               }
               onClick={(e) => {
                 e.stopPropagation();

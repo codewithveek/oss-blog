@@ -170,7 +170,7 @@ const PostViewsChart = () => {
               <YAxis fontSize={14} width={50} />
               <Tooltip
                 content={<CustomTooltip />}
-                labelFormatter={formatDate}
+                labelFormatter={(label) => formatDate(String(label ?? ""))}
               />
               <Legend />
               <Area

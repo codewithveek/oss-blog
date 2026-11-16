@@ -21,8 +21,8 @@ import {
   LuArrowUpDown,
   LuFolderTree,
   LuTag,
-  LuMoreVertical,
-  LuFileEdit,
+  LuEllipsisVertical,
+  LuFilePen,
   LuTrash2,
 } from "react-icons/lu";
 import { useTaxonomiesStore } from "../state";
@@ -258,11 +258,11 @@ export const FilteredList: React.FC<FilteredListProps> = ({ items }) => {
               <GridItem colSpan={2}>
                 <Menu arrowPadding={10}>
                   <MenuButton as={Button} variant="ghost" size="sm">
-                    <LuMoreVertical />
+                    <LuEllipsisVertical />
                   </MenuButton>
                   <MenuList>
                     <MenuItem
-                      icon={<LuFileEdit />}
+                      icon={<LuFilePen />}
                       onClick={() => handleEdit(item)}
                     >
                       Edit

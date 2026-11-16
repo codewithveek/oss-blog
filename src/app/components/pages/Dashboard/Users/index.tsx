@@ -56,7 +56,7 @@ import DashHeader from "../../../Dashboard/Header";
 import { PageTitleHeader } from "../../../Dashboard/PageTitleCard";
 import {
   LuChevronDown,
-  LuFileEdit,
+  LuFilePen,
   LuPlus,
   LuSearch,
   LuTrash2,
@@ -363,7 +363,7 @@ const UsersDashboard = () => {
                             <Td>
                               <HStack>
                                 <IconButton
-                                  icon={<LuFileEdit />}
+                                  icon={<LuFilePen />}
                                   size="sm"
                                   variant="ghost"
                                   aria-label="Edit"
