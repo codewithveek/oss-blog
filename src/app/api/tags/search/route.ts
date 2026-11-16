@@ -1,6 +1,8 @@
 import { db } from "@/src/db";
 import { tags } from "@/src/db/schemas/posts.sql";
-import { eq, ilike } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { anyContainsText, containsText, postInCategory } from "@/src/db/helpers/search";
+
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -19,7 +21,7 @@ export async function GET(request: NextRequest) {
         slug: tags.slug,
       })
       .from(tags)
-      .where(ilike(tags.name, `%${query}%`))
+      .where(containsText(tags.name, query))
       .limit(20);
 
     return NextResponse.json({

@@ -1,5 +1,4 @@
 "use client";
-import { useMemo } from "react";
 import Link from "next/link";
 import { SearchIcon } from "lucide-react";
 import { ContentRenderer } from "@/src/app/components/Renderers/ContentRenderer";
@@ -8,10 +7,10 @@ import { Badge } from "@/src/components/ui/badge";
 import { Input } from "@/src/components/ui/input";
 import { useSiteConfig } from "@/src/context/SiteConfig";
 import { useSearchForm } from "@/src/hooks/use-search-form";
-import { prepareHeadings } from "@/src/lib/content/headings";
+import type { PreparedContent } from "@/src/lib/content/headings";
 import { getPostImage } from "@/src/lib/content/post";
 import type { PostSelect } from "@/src/types";
-import { decodeAndSanitizeHtml, generatePostUrl } from "@/src/utils";
+import { generatePostUrl } from "@/src/utils";
 import { Container } from "../container";
 import { NewsletterForm } from "../newsletter-form";
 import { PostByline } from "../post-byline";
@@ -23,16 +22,16 @@ import { TableOfContents } from "./table-of-contents";
 /** Full article page: title block, cover, byline, sidebar and content. */
 export function ArticleView({
   post,
+  content,
   relatedPosts = [],
 }: {
   post: NonNullable<PostSelect>;
+  /** Sanitized HTML and headings, prepared on the server. */
+  content: PreparedContent;
   relatedPosts?: PostSelect[];
 }) {
   const settings = useSiteConfig();
-  const { html, headings } = useMemo(
-    () => prepareHeadings(decodeAndSanitizeHtml(post.content || "")),
-    [post.content]
-  );
+  const { html, headings } = content;
   // Deep sub-headings would crowd the sidebar; keep the top three levels.
   const tocHeadings = headings.filter((heading) => heading.level <= 3);
 

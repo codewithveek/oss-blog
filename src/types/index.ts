@@ -183,6 +183,12 @@ export type SiteSettings = {
   emailFromName: SettingEntry;
   localPostAnalytics: SettingEntry;
   showSiteNameWithLogo: SettingEntry;
+  socialX: SettingEntry;
+  socialGithub: SettingEntry;
+  socialLinkedin: SettingEntry;
+  socialFacebook: SettingEntry;
+  socialInstagram: SettingEntry;
+  socialYoutube: SettingEntry;
   [key: string]: SettingEntry;
 };
 export type ResendWebhookEvent = {

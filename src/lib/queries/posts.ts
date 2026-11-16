@@ -2,7 +2,9 @@ import "server-only";
 import { db } from "@/src/db";
 import { posts } from "@/src/db/schemas";
 import { PostInsert } from "@/src/types";
-import { ilike, eq, sql, and, desc, asc } from "drizzle-orm";
+import { eq, sql, and, desc, asc } from "drizzle-orm";
+import { anyContainsText, containsText, postInCategory } from "@/src/db/helpers/search";
+
 import { getSession } from "../auth/next-auth";
 
 export async function getPosts({
@@ -28,8 +30,7 @@ export async function getPosts({
 
   const whereConditions = [];
   if (search) {
-    whereConditions.push(ilike(posts.title, `%${search}%`));
-    whereConditions.push(ilike(posts.content, `%${search}%`));
+    whereConditions.push(anyContainsText([posts.title, posts.content], search));
   }
   if (status && status !== "all") {
     whereConditions.push(eq(posts.status, status));
@@ -42,11 +43,7 @@ export async function getPosts({
   }
   if (category) {
     whereConditions.push(
-      sql`EXISTS (
-          SELECT 1 FROM categories 
-          WHERE categories.id = ${posts.category_id} 
-          AND categories.name ILIKE ${`%${category}%`}
-        )`
+      postInCategory(category)
     );
   }
   try {

@@ -1,3 +1,4 @@
+import { sanitizeStoredPostHtml } from "@/src/lib/content/sanitize";
 import { db } from "@/src/db";
 import { posts } from "@/src/db/schemas";
 import { checkPermission } from "@/src/lib/auth/check-permission";
@@ -68,6 +69,9 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ slugOrPos
           .update(posts)
           .set({
             ...body,
+            ...(typeof body?.content === "string" && {
+              content: sanitizeStoredPostHtml(body.content),
+            }),
             scheduled_at: body.scheduled_at
               ? new Date(body.scheduled_at)
               : null,

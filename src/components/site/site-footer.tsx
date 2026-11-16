@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { FaGithub, FaXTwitter } from "react-icons/fa6";
 import { useSiteConfig } from "@/src/context/SiteConfig";
 import { useCategories } from "@/src/hooks/useCategories";
+import { getSocialLinks } from "@/src/lib/content/social";
 import { Container } from "./container";
 import { NewsletterForm } from "./newsletter-form";
 import { SiteLogo } from "./site-logo";
@@ -19,11 +19,6 @@ const companyLinks = [
   { label: "Privacy", href: "/privacy-policy" },
 ];
 
-const socialLinks = [
-  { label: "X", href: "https://twitter.com/codewithvick", icon: FaXTwitter },
-  { label: "GitHub", href: "https://github.com/lucky-victory", icon: FaGithub },
-];
-
 const linkClass =
   "rounded-sm text-sm font-semibold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -31,6 +26,7 @@ export function SiteFooter() {
   const settings = useSiteConfig();
   const siteName = settings?.siteName?.value || "Penstack";
   const email = settings?.emailFrom?.value;
+  const socialLinks = getSocialLinks(settings);
   const { data } = useCategories({ limit: 8, hasPostsOnly: true });
   const categories = data?.results ?? [];
 
@@ -50,21 +46,23 @@ export function SiteFooter() {
                 {email}
               </a>
             )}
-            <ul className="mt-6 flex gap-5">
-              {socialLinks.map(({ label, href, icon: Icon }) => (
-                <li key={label}>
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={label}
-                    className="block rounded-sm text-subtle-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <Icon className="size-5" />
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {socialLinks.length > 0 && (
+              <ul className="mt-6 flex gap-5">
+                {socialLinks.map(({ label, href, icon: Icon }) => (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={label}
+                      className="block rounded-sm text-subtle-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <Icon className="size-5" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-x-12 gap-y-10 sm:grid-cols-3 lg:gap-x-20">

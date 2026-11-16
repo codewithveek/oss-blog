@@ -1,3 +1,4 @@
+import { sanitizeStoredPostHtml } from "@/src/lib/content/sanitize";
 import { db } from "@/src/db";
 import { posts } from "@/src/db/schemas";
 import { checkPermission } from "@/src/lib/auth/check-permission";
@@ -9,7 +10,7 @@ import {
   decodeAndSanitizeHtml,
   stripHtml,
 } from "@/src/utils";
-import { and, asc, desc, eq, ilike, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
           .insert(posts)
           .values({
             title,
-            content,
+            content: content ? sanitizeStoredPostHtml(content) : content,
             summary,
             slug,
             featured_image_id,

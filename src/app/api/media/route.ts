@@ -1,7 +1,9 @@
 import { NextResponse, NextRequest } from "next/server";
 import { db } from "@/src/db";
 import { medias } from "@/src/db/schemas";
-import { and, like, desc, asc, eq, inArray, sql, ilike } from "drizzle-orm";
+import { and, like, desc, asc, eq, inArray, sql } from "drizzle-orm";
+import { anyContainsText, containsText, postInCategory } from "@/src/db/helpers/search";
+
 import { MediaType } from "@/src/types";
 
 export async function GET(request: NextRequest) {
@@ -21,7 +23,7 @@ export async function GET(request: NextRequest) {
 
     const whereConditions = [];
     if (search) {
-      whereConditions.push(ilike(medias.name, `%${search}%`));
+      whereConditions.push(containsText(medias.name, search));
     }
     if (type) {
       whereConditions.push(eq(medias.type, type as MediaType));

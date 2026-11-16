@@ -1,7 +1,9 @@
 import { db } from "@/src/db";
 import { newsletterSubscribers } from "@/src/db/schemas";
 import { NewsletterInsert } from "@/src/types";
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, or, sql } from "drizzle-orm";
+import { anyContainsText, containsText, postInCategory } from "@/src/db/helpers/search";
+
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { checkPermission } from "@/src/lib/auth/check-permission";
@@ -37,9 +39,9 @@ export async function GET(req: NextRequest) {
       const whereConditions = [];
       if (search) {
         whereConditions.push(
-          or(
-            ilike(newsletterSubscribers.email, `%${search}%`),
-            ilike(newsletterSubscribers.name, `%${search}%`)
+          anyContainsText(
+            [newsletterSubscribers.email, newsletterSubscribers.name],
+            search
           )
         );
       }

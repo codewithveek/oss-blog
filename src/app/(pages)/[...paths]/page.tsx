@@ -9,6 +9,8 @@ import {
 } from "@/src/utils/permalink";
 import { getPostBySlug } from "@/src/lib/queries/post";
 import { getPosts } from "@/src/lib/queries/posts";
+import { prepareHeadings } from "@/src/lib/content/headings";
+import { decodePostHtml } from "@/src/lib/content/sanitize";
 import type { PostSelect } from "@/src/types";
 import {
   shortenText,
@@ -129,7 +131,11 @@ export default async function DynamicPage(props: PageProps) {
   const post = await getData(path, firstSegment);
   if (post) {
     const relatedPosts = await getRelatedPosts(post);
-    return <BlogPage post={post} relatedPosts={relatedPosts} />;
+    // Sanitize and index headings on the server; the client gets safe HTML.
+    const content = prepareHeadings(decodePostHtml(post.content));
+    return (
+      <BlogPage post={post} content={content} relatedPosts={relatedPosts} />
+    );
   }
 
   return notFound();

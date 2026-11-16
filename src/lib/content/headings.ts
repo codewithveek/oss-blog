@@ -1,5 +1,11 @@
 import { generateSlug, stripHtml } from "@/src/utils";
 
+/** Post HTML that is safe to render, plus its headings for navigation. */
+export interface PreparedContent {
+  html: string;
+  headings: ContentHeading[];
+}
+
 export interface ContentHeading {
   id: string;
   text: string;
@@ -14,10 +20,7 @@ const ID_PATTERN = /\sid=(?:"([^"]*)"|'([^']*)')/i;
  * headings for a table of contents. Existing ids written by the editor are
  * kept; missing ones are derived from the heading text.
  */
-export function prepareHeadings(html: string): {
-  html: string;
-  headings: ContentHeading[];
-} {
+export function prepareHeadings(html: string): PreparedContent {
   const headings: ContentHeading[] = [];
   const used = new Map<string, number>();
 

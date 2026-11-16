@@ -2,7 +2,9 @@ import { db } from "@/src/db";
 import { posts } from "@/src/db/schemas";
 import { getSession } from "@/src/lib/auth/next-auth";
 import { PostInsert } from "@/src/types";
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { anyContainsText, containsText, postInCategory } from "@/src/db/helpers/search";
+
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
@@ -29,10 +31,10 @@ export async function GET(req: NextRequest) {
 
   if (query && !titleOnly) {
     whereConditions.push(
-      or(ilike(posts.title, `%${query}%`), ilike(posts.content, `%${query}%`))
+      anyContainsText([posts.title, posts.content], query)
     );
   } else if (query && titleOnly) {
-    whereConditions.push(ilike(posts.title, `%${query}%`));
+    whereConditions.push(containsText(posts.title, query));
   }
   if (access === "dashboard" && session?.user?.role_id !== 1) {
     whereConditions.push(eq(posts.author_id, session?.user?.id as string));
@@ -42,11 +44,7 @@ export async function GET(req: NextRequest) {
   }
   if (category) {
     whereConditions.push(
-      sql`EXISTS (
-          SELECT 1 FROM categories 
-          WHERE categories.id = ${posts.category_id} 
-          AND categories.name ILIKE ${`%${category}%`}
-        )`
+      postInCategory(category)
     );
   }
 

@@ -31,4 +31,11 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   emailFromName: { value: "", enabled: true, encrypted: false },
   localPostAnalytics: { value: "", enabled: false, encrypted: false },
   showSiteNameWithLogo: { value: "", enabled: false, encrypted: false },
+  // Profile URLs shown in the footer; empty ones are hidden.
+  socialX: { value: "", enabled: true, encrypted: false },
+  socialGithub: { value: "", enabled: true, encrypted: false },
+  socialLinkedin: { value: "", enabled: true, encrypted: false },
+  socialFacebook: { value: "", enabled: true, encrypted: false },
+  socialInstagram: { value: "", enabled: true, encrypted: false },
+  socialYoutube: { value: "", enabled: true, encrypted: false },
 };

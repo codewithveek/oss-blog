@@ -10,7 +10,7 @@ test('post creation returns the permission denial response', async () => {
   const route = loadModule('src/app/api/posts/route.ts', {
     '@/src/db': {}, '@/src/db/schemas': schemas,
     '@/src/lib/auth/check-permission': { checkPermission: async () => denial },
-    '@/src/utils': {}, '@/src/lib/queries/posts': {},
+    '@/src/utils': {}, '@/src/lib/queries/posts': {}, '@/src/lib/content/sanitize': { sanitizeStoredPostHtml: (s) => s },
     'drizzle-orm': operators,
   });
   assert.equal(await route.POST({ json: () => assert.fail('must not parse denied request') }), denial);
@@ -26,7 +26,7 @@ test('post creation returns the inserted post response', async () => {
     '@/src/db/schemas': schemas,
     '@/src/lib/auth/check-permission': { checkPermission: async (_, handler) => handler() },
     '@/src/utils': { calculateReadingTime: () => 1, stripHtml: (s) => s, decodeAndSanitizeHtml: (s) => s },
-    '@/src/lib/queries/posts': {}, 'drizzle-orm': operators,
+    '@/src/lib/queries/posts': {}, '@/src/lib/content/sanitize': { sanitizeStoredPostHtml: (s) => s }, 'drizzle-orm': operators,
   });
   const response = await route.POST({ json: async () => ({ title: post.title, content: 'Text' }) });
   assert.equal(response.status, 200);
@@ -125,6 +125,7 @@ test('deleting a post invalidates both caches used by public post reads', async 
     '@/src/lib/queries/post': { getPlainPost: async () => ({ id: 1 }) },
     '@/src/lib/auth/next-auth': {},
     '@/src/utils': {}, 'drizzle-orm': operators,
+    '@/src/lib/content/sanitize': { sanitizeStoredPostHtml: (s) => s },
     'next/cache': { revalidateTag: (tag) => invalidated.push(tag) },
   });
   const response = await route.DELETE({}, { params: { slugOrPostId: 'example' } });

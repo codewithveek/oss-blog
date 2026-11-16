@@ -12,6 +12,7 @@
     "db:gen": "drizzle-kit generate",
     "db:create": "node -r dotenv/config scripts/create-db.mjs",
     "db:seeds": "tsx scripts/seed.ts",
+    "db:seed-demo": "tsx scripts/seed-demo.ts",
     "db:init": "node -r dotenv/config scripts/init-db.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.cjs"
@@ -74,6 +75,7 @@
     "react-window": "^2.5.3",
     "recharts": "^3.10.1",
     "resend": "^6.38.1",
+    "sanitize-html": "^2.18.2",
     "server-only": "^0.0.1",
     "slugify": "^1.6.9",
     "sonner": "^2.0.8",
@@ -92,6 +94,7 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/sanitize-html": "^2.16.2",
     "@types/turndown": "^5.0.6",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
