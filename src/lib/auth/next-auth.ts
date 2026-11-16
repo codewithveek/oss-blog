@@ -16,6 +16,8 @@ import {
 } from "next-auth/jwt";
 import { TPermissions, UserInsert } from "@/src/types";
 import { getUserWithPermissions } from "../queries/get-user";
+import { generateUniqueUsername } from "../queries/create-user";
+import { AUTH_MESSAGES } from "./messages";
 import { basePath, hasBasePath, withBasePath } from "../base-path";
 
 // next-auth derives its own endpoint path from NEXTAUTH_URL. Under a base path
@@ -48,16 +50,13 @@ function checkUserAuthType(
   user: { auth_type: string; email: string },
   provider: "google" | "credentials"
 ): string | false {
-  if (user.auth_type === "local" && provider !== "credentials") {
-    return "This email is already registered with a password. Please sign in with your password.";
-  }
-  if (provider === "credentials" && user.auth_type !== "local") {
-    return `This email is already registered with ${user.auth_type}. Please sign in with ${user.auth_type}.`;
-  }
-  if (provider !== "credentials" && user.auth_type !== provider) {
-    return `This email is already registered with ${user.auth_type}. Please sign in with ${user.auth_type}.`;
-  }
-  return false;
+  // Password accounts are stored as "local" and sign in with "credentials".
+  const accountProvider = user.auth_type === "local" ? "credentials" : user.auth_type;
+  if (accountProvider === provider) return false;
+  if (user.auth_type === "local") return AUTH_MESSAGES.usesPassword;
+  if (user.auth_type === "google") return AUTH_MESSAGES.usesGoogle;
+  // e.g. GitHub, which is no longer offered.
+  return AUTH_MESSAGES.providerUnavailable;
 }
 
 async function findExistingUserByEmail(email: string) {
@@ -75,6 +74,8 @@ const authOptions: AuthOptions = {
     // The core handler uses this verbatim, so it needs the base path.
     // (The dashboard proxy adds it on its own; see src/proxy.ts.)
     signIn: withBasePath("/auth/signin"),
+    // Show sign-in errors (e.g. from Google) on our sign-in screen.
+    error: withBasePath("/auth/signin"),
   },
   providers: [
     GoogleProvider({
@@ -103,12 +104,12 @@ const authOptions: AuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.emailOrUsername || !credentials?.password) {
-          throw new Error("Invalid credentials");
+          throw new Error(AUTH_MESSAGES.invalidCredentials);
         }
 
         const user = await getUserWithPermissions(credentials.emailOrUsername);
         if (!user || !user.password) {
-          throw new Error("Invalid credentials");
+          throw new Error(AUTH_MESSAGES.invalidCredentials);
         }
 
         const isValid = await bcrypt.compare(
@@ -117,7 +118,7 @@ const authOptions: AuthOptions = {
         );
 
         if (!isValid) {
-          throw new Error("Invalid credentials");
+          throw new Error(AUTH_MESSAGES.invalidCredentials);
         }
 
         return {
@@ -191,7 +192,7 @@ const authOptions: AuthOptions = {
           account?.provider === "credentials" &&
           !existingUser.email_verified
         ) {
-          throw new Error("Please verify your email before signing in");
+          throw new Error(AUTH_MESSAGES.unverifiedEmail);
         }
 
         return true;
@@ -199,14 +200,9 @@ const authOptions: AuthOptions = {
 
       if (!existingUser && account?.provider !== "credentials") {
         try {
-          const usernameExists = await db.query.users.findFirst({
-            where: eq(users.username, (user as CustomUser).username),
-          });
-
-          let finalUsername = (user as CustomUser).username;
-          if (usernameExists) {
-            finalUsername = `${finalUsername}${Math.floor(Math.random() * 10000)}`;
-          }
+          const finalUsername = await generateUniqueUsername(
+            (user as CustomUser).username || normalizedEmail.split("@")[0]
+          );
           const roleId = await getSubscriberRoleId();
 
           await db.insert(users).values({
@@ -222,11 +218,11 @@ const authOptions: AuthOptions = {
           return true;
         } catch (error) {
           console.error("Error creating new user:", error);
-          throw new Error("Failed to create account. Please try again later.");
+          throw new Error(AUTH_MESSAGES.createFailed);
         }
       }
 
-      throw new Error("Account not found. Please sign up.");
+      throw new Error(AUTH_MESSAGES.accountNotFound);
     },
 
     async jwt({ token, user, account }) {

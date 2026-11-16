@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/src/db";
 import { newsletterSubscribers } from "@/src/db/schemas";
@@ -25,8 +26,9 @@ export async function POST(request: NextRequest) {
       return await sendEmail({
         to: subscriber.email,
         subject: subject || post?.title,
-        from: ``,
-        react: BlogPostNewsletter({
+        // An empty sender is rejected by the mail provider.
+        from: `${siteSettings?.siteName?.value} Newsletter <${siteSettings?.newsletterEmailFrom?.value || siteSettings?.emailFrom?.value}>`,
+        react: createElement(BlogPostNewsletter, {
           post: post as any,
           siteDescription: siteSettings.siteDescription.value,
           siteName: siteSettings.siteName.value,

@@ -136,7 +136,8 @@ test('deleting a post invalidates both caches used by public post reads', async 
 test('signup uses the server session to redirect authenticated visitors', async () => {
   const redirected = new Error('Redirected');
   const page = loadModule('src/app/(pages)/auth/signup/page.tsx', {
-    '@/src/app/components/Auth/SignUp': () => null,
+    '@/src/components/auth/sign-up-form': { SignUpForm: () => null },
+    '@/src/components/auth/auth-shell': { AuthShell: () => null },
     '@/src/lib/auth/next-auth': { getSession: async () => ({ user: { id: 'existing-id' } }) },
     'next-auth/react': { getSession: () => assert.fail('must use the server session helper') },
     'next/navigation': { redirect: (url) => {

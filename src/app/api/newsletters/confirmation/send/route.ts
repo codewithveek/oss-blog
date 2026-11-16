@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { getSiteUrl } from "@/src/utils/url";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { NewsletterConfirmationTemplate } from "@/src/app/components/Emails/Newsletter/Confirmation";
@@ -20,17 +21,8 @@ export async function POST(req: NextRequest) {
       error: "email is required",
     });
   }
-  const appUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  const confirmationUrl = `${appUrl}/newsletter/confirm?token=${verificationToken}`;
-
-  if (!appUrl) {
-    return NextResponse.json(
-      {
-        error: "NEXT_PUBLIC_SITE_URL is required",
-      },
-      { status: 400 }
-    );
-  }
+  // getSiteUrl() includes the base path when the blog is on a sub-path.
+  const confirmationUrl = `${getSiteUrl()}/newsletter/confirm?token=${verificationToken}`;
   const existingEmail = await db.query.newsletterSubscribers.findFirst({
     where: eq(sql`lower(${newsletterSubscribers.email})`, email.toLowerCase()),
   });

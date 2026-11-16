@@ -1,6 +1,6 @@
 "use client";
 import { useId } from "react";
-import { SignInComponent } from "@/src/app/components/Auth/SignIn";
+import { SignInForm } from "@/src/components/auth/sign-in-form";
 import {
   Avatar,
   AvatarFallback,
@@ -94,8 +94,8 @@ export function Comments({ postId }: { postId: string }) {
               Your comment is saved and will be waiting when you come back.
             </DialogDescription>
           </DialogHeader>
-          <SignInComponent
-            cbUrl={typeof window === "undefined" ? "" : window.location.href}
+          <SignInForm
+            callbackUrl={typeof window === "undefined" ? undefined : window.location.href}
           />
         </DialogContent>
       </Dialog>
