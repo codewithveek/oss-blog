@@ -4,7 +4,6 @@ import { eq, or, and } from "drizzle-orm";
 import { type User } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
-import GithubProvider from "next-auth/providers/github";
 import bcrypt from "bcryptjs";
 import { db } from "@/src/db";
 import { roles, users } from "@/src/db/schemas";
@@ -17,6 +16,15 @@ import {
 } from "next-auth/jwt";
 import { TPermissions, UserInsert } from "@/src/types";
 import { getUserWithPermissions } from "../queries/get-user";
+import { basePath, hasBasePath, withBasePath } from "../base-path";
+
+// next-auth derives its own endpoint path from NEXTAUTH_URL. Under a base path
+// it must include it (e.g. https://example.com/blog/api/auth); fill it in from
+// the site URL when it isn't set explicitly.
+if (basePath && !process.env.NEXTAUTH_URL && process.env.NEXT_PUBLIC_SITE_URL) {
+  const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL).origin;
+  process.env.NEXTAUTH_URL = `${origin}${withBasePath("/api/auth")}`;
+}
 
 interface CustomUser extends User {
   id: string;
@@ -38,7 +46,7 @@ async function getSubscriberRoleId(): Promise<number> {
 }
 function checkUserAuthType(
   user: { auth_type: string; email: string },
-  provider: "google" | "github" | "credentials"
+  provider: "google" | "credentials"
 ): string | false {
   if (user.auth_type === "local" && provider !== "credentials") {
     return "This email is already registered with a password. Please sign in with your password.";
@@ -64,7 +72,9 @@ const authOptions: AuthOptions = {
     strategy: "jwt",
   },
   pages: {
-    signIn: "/auth/signin",
+    // The core handler uses this verbatim, so it needs the base path.
+    // (The dashboard proxy adds it on its own; see src/proxy.ts.)
+    signIn: withBasePath("/auth/signin"),
   },
   providers: [
     GoogleProvider({
@@ -82,30 +92,6 @@ const authOptions: AuthOptions = {
           auth_type: "google",
           role_id: roleId,
           image: profile.picture,
-        } as CustomUser;
-      },
-    }),
-    GithubProvider({
-      clientId: process.env.GITHUB_ID!,
-      clientSecret: process.env.GITHUB_SECRET!,
-      async profile(profile) {
-        const email = profile.email ? normalizeEmail(profile.email) : "";
-        if (!email) {
-          throw new Error(
-            "Email is required. Please add a public email to your GitHub profile."
-          );
-        }
-        const roleId = await getSubscriberRoleId();
-
-        return {
-          id: profile.id?.toString(),
-          name: profile.name || profile.login,
-          email: email,
-          avatar: profile.avatar_url,
-          username: profile.login,
-          auth_type: "github",
-          role_id: roleId,
-          image: profile?.avatar_url,
         } as CustomUser;
       },
     }),
@@ -169,6 +155,19 @@ const authOptions: AuthOptions = {
     },
   },
   callbacks: {
+    // next-auth resolves relative callback URLs against the bare origin,
+    // which would drop the base path. Keep redirects inside the blog.
+    async redirect({ url, baseUrl }) {
+      if (url.startsWith("/")) {
+        return `${baseUrl}${hasBasePath(url) ? url : withBasePath(url)}`;
+      }
+      try {
+        if (new URL(url).origin === baseUrl) return url;
+      } catch {
+        // Malformed URL: fall through to the blog home.
+      }
+      return `${baseUrl}${withBasePath("/")}`;
+    },
     async signIn({ user, account }) {
       if (!user.email) return false;
 
@@ -181,7 +180,7 @@ const authOptions: AuthOptions = {
             auth_type: existingUser.auth_type as string,
             email: existingUser.email,
           },
-          account?.provider as "google" | "github" | "credentials"
+          account?.provider as "google" | "credentials"
         );
 
         if (authTypeCheck) {

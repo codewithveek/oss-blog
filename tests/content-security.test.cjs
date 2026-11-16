@@ -50,3 +50,37 @@ test('search helpers escape LIKE wildcards in user input', () => {
   search.containsText('col', ' 100%_Off ');
   assert.equal(calls[0][1], String.raw`%100\%\_off%`);
 });
+
+function loadVisibility(session, post) {
+  return loadModule('src/lib/queries/post-by-path.ts', {
+    '@/src/lib/auth/next-auth': { getSession: async () => session },
+    '@/src/lib/queries/post': { getPostBySlug: async () => post },
+    '@/src/utils': { generatePostUrl: () => 'https://example.com/blog/careers/a' },
+  });
+}
+
+test('drafts and private posts are hidden from anonymous visitors', async () => {
+  for (const post of [
+    { status: 'draft', visibility: 'public', author_id: 'a1' },
+    { status: 'published', visibility: 'private', author_id: 'a1' },
+  ]) {
+    const { canViewPost, isPubliclyVisible } = loadVisibility(null, post);
+    assert.equal(isPubliclyVisible(post), false);
+    assert.equal(await canViewPost(post), false);
+  }
+});
+
+test('drafts are visible to their author and to dashboard users only', async () => {
+  const draft = { status: 'draft', visibility: 'public', author_id: 'a1' };
+  const asUser = (user) => loadVisibility({ user }, draft).canViewPost(draft);
+  assert.equal(await asUser({ id: 'a1', permissions: [] }), true);
+  assert.equal(await asUser({ id: 'x', permissions: ['dashboard:access'] }), true);
+  assert.equal(await asUser({ id: 'x', permissions: ['posts:read'] }), false);
+});
+
+test('deleted posts never resolve, published ones do', async () => {
+  const path = ['careers', 'a'];
+  assert.equal(await loadVisibility(null, { status: 'deleted' }).findPostByPath(path), null);
+  const live = { status: 'published', slug: 'a' };
+  assert.equal(await loadVisibility(null, live).findPostByPath(path), live);
+});

@@ -15,7 +15,7 @@ export async function generateMetadata() {
       siteName: siteSettings?.siteName?.value,
       images: [
         {
-          url: "/api/og?title=Join 10,000+ developers and level up your dev game",
+          url: `/api/og?title=${encodeURIComponent("Join 10,000+ developers and level up your dev game")}`,
           width: 1200,
           height: 630,
         },

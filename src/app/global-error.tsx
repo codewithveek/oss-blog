@@ -1,4 +1,5 @@
 "use client";
+import { withBasePath } from "@/src/lib/base-path";
 
 import {
   Button,
@@ -25,7 +26,7 @@ export default function GlobalError({
         <Container maxW="container.xl" h="100vh" centerContent>
           <VStack spacing={8} align="center" justify="center" h="full">
             <Image
-              src="/assets/error.svg"
+              src={withBasePath("/assets/error.svg")}
               alt="Error Illustration"
               boxSize="300px"
             />

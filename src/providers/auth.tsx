@@ -4,6 +4,7 @@ import type { Session } from "next-auth";
 import { SessionProvider } from "next-auth/react";
 import { usePermissionsStore } from "../state/permissions";
 import { useEffect } from "react";
+import { withBasePath } from "../lib/base-path";
 
 export default function Providers({
   session,
@@ -20,5 +21,5 @@ export default function Providers({
     setPermissions(session?.user?.permissions || []);
     setisLoading(false);
   }, [session?.user?.permissions, setPermissions, setisLoading]);
-  return <SessionProvider session={session}>{children}</SessionProvider>;
+  return <SessionProvider session={session} basePath={withBasePath("/api/auth")}>{children}</SessionProvider>;
 }

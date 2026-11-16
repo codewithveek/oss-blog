@@ -1,4 +1,5 @@
 "use client";
+import { withBasePath } from "@/src/lib/base-path";
 import React, { useCallback, useState, useRef } from "react";
 import { useDropzone } from "react-dropzone";
 import { LuLink, LuLoaderCircle, LuUpload, LuX } from "react-icons/lu";
@@ -67,7 +68,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   const itemBgColor = useColorModeValue("gray.100", "gray.700");
 
   const getSignature = async () => {
-    const response = await fetch(`/api/upload/signature?folder=${folder}`);
+    const response = await fetch(withBasePath(`/api/upload/signature?folder=${folder}`));
     return response.json();
   };
 

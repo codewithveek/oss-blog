@@ -1,150 +1,142 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import type { Metadata, ResolvingMetadata } from "next";
 
 import BlogPage from "@/src/app/components/blog";
-import {
-  defaultPermalinkPrefix,
-  defaultPermalinkType,
-  matchPermalink,
-  permalinkFormats,
-} from "@/src/utils/permalink";
-import { getPostBySlug } from "@/src/lib/queries/post";
-import { getPosts } from "@/src/lib/queries/posts";
+import { stripBasePath, withBasePath } from "@/src/lib/base-path";
 import { prepareHeadings } from "@/src/lib/content/headings";
 import { decodePostHtml } from "@/src/lib/content/sanitize";
+import {
+  canViewPost,
+  findPostByPath,
+  getPostPath,
+  isPubliclyVisible,
+  type PostForPath,
+} from "@/src/lib/queries/post-by-path";
+import { getPosts } from "@/src/lib/queries/posts";
 import type { PostSelect } from "@/src/types";
 import {
+  decodeAndSanitizeHtml,
+  generatePostUrl,
+  objectToQueryParams,
   shortenText,
   stripHtml,
-  decodeAndSanitizeHtml,
-  objectToQueryParams,
 } from "@/src/utils";
-import { ResolvingMetadata, Metadata } from "next";
 import { getSiteUrl } from "@/src/utils/url";
 
 interface PageProps {
-  params: Promise<{
-    paths?: string[];
-  }>;
+  params: Promise<{ paths?: string[] }>;
 }
 
-async function getData(path: string, firstSegment: string) {
+/** The post for this URL if the visitor may see it, otherwise null. */
+async function loadPost(segments: string[] = []) {
   try {
-    let post;
-    if (defaultPermalinkType in permalinkFormats) {
-      let match;
-      if (
-        defaultPermalinkType === "with_prefix" &&
-        (await isAllowedPrefix(firstSegment))
-      ) {
-        match = matchPermalink(path, defaultPermalinkType, firstSegment);
-      } else {
-        match = matchPermalink(path, defaultPermalinkType);
-      }
-      if (match?.postname) {
-        post = await getPostBySlug(match.postname);
-      }
-    }
-    return post;
+    const post = await findPostByPath(segments);
+    return post && (await canViewPost(post)) ? post : null;
   } catch (error) {
-    console.log(error);
-
+    console.error("Failed to load post:", error);
     return null;
   }
 }
-function generatePostDescription(post: any) {
-  const description = shortenText(
-    post?.summary || stripHtml(decodeAndSanitizeHtml(post?.content || "")),
+
+function describePost(post: PostForPath) {
+  return shortenText(
+    post.summary || stripHtml(decodeAndSanitizeHtml(post.content || "")),
     200
   );
-  return description;
 }
-export async function generateMetadata(props: PageProps, parent: ResolvingMetadata): Promise<Metadata> {
-  const params = await props.params;
-  const path = params.paths?.join("/") || "";
-  const firstSegment = params.paths?.[0] || "";
 
-  const post = await getData(path, firstSegment);
+export async function generateMetadata(
+  props: PageProps,
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  const { paths } = await props.params;
+  const post = await loadPost(paths);
+  if (!post) return {};
 
   const previousImages = (await parent).openGraph?.images || [];
-  if (post) {
-    return {
-      title: post?.title,
-      description: generatePostDescription(post),
-      creator: post?.author?.name,
-      authors: [{ name: post?.author?.name, url: getSiteUrl() }],
-      category: post?.category?.name,
-      openGraph: {
-        images: [
-          ...previousImages,
-          {
-            url:
-              post?.featured_image?.url ||
-              `/api/og?${objectToQueryParams({
-                title: post?.title,
-                date: post?.published_at
-                  ? post?.published_at
-                  : post?.created_at,
-                avatar: post?.author?.avatar,
-                name: post?.author?.name,
-                category: post?.category?.name,
-                readingTime: post?.reading_time,
-              })}`,
-            width: 1200,
-            height: 630,
-          },
-        ],
-        locale: "en_US",
-        type: "article",
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: `${post?.title} - ${post?.category?.name}`,
-        description: `${generatePostDescription(post)}`,
-      },
-      robots: {
-        index: true,
-        follow: true,
-        nocache: false,
-        googleBot: {
+  const isPublic = isPubliclyVisible(post);
+  const url = generatePostUrl(post);
+
+  return {
+    title: post.title,
+    description: describePost(post),
+    creator: post.author?.name,
+    authors: [{ name: post.author?.name, url: getSiteUrl() }],
+    category: post.category?.name,
+    alternates: {
+      canonical: url,
+      // Markdown twin for AI agents (llms.txt convention).
+      ...(isPublic && { types: { "text/markdown": `${url}.md` } }),
+    },
+    openGraph: {
+      images: [
+        ...previousImages,
+        {
+          url:
+            post.featured_image?.url ||
+            `/api/og?${objectToQueryParams({
+              title: post.title,
+              date: post.published_at || post.created_at,
+              avatar: post.author?.avatar,
+              name: post.author?.name,
+              category: post.category?.name,
+              readingTime: post.reading_time,
+            })}`,
+          width: 1200,
+          height: 630,
+        },
+      ],
+      locale: "en_US",
+      type: "article",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.category?.name
+        ? `${post.title} - ${post.category.name}`
+        : post.title || undefined,
+      description: describePost(post),
+    },
+    // Drafts and private posts are only visible to staff; keep them out of search.
+    robots: isPublic
+      ? {
           index: true,
           follow: true,
-          "max-video-preview": -1,
-          "max-image-preview": "large",
-          "max-snippet": -1,
-        },
-        noimageindex: false,
-        nositelinkssearchbox: false,
-      },
-    };
-  }
-  return {};
+          googleBot: {
+            index: true,
+            follow: true,
+            "max-video-preview": -1,
+            "max-image-preview": "large",
+            "max-snippet": -1,
+          },
+        }
+      : { index: false, follow: false },
+  };
 }
+
 export default async function DynamicPage(props: PageProps) {
-  const params = await props.params;
-  const path = params.paths?.join("/") || "";
-  const firstSegment = params.paths?.[0] || "";
+  const { paths = [] } = await props.params;
+  if (paths[0] === "api" || paths[0] === "_next") notFound();
 
-  if (path.startsWith("api") || path.startsWith("_next")) {
-    return null;
+  const post = await loadPost(paths);
+  if (!post) notFound();
+
+  // One URL per post: a wrong category segment redirects to the canonical one.
+  const canonicalPath = getPostPath(post);
+  if (withBasePath(`/${paths.join("/")}`) !== canonicalPath) {
+    permanentRedirect(stripBasePath(canonicalPath));
   }
 
-  const post = await getData(path, firstSegment);
-  if (post) {
-    const relatedPosts = await getRelatedPosts(post);
-    // Sanitize and index headings on the server; the client gets safe HTML.
-    const content = prepareHeadings(decodePostHtml(post.content));
-    return (
-      <BlogPage post={post} content={content} relatedPosts={relatedPosts} />
-    );
-  }
-
-  return notFound();
+  const relatedPosts = await getRelatedPosts(post);
+  // Sanitize and index headings on the server; the client gets safe HTML.
+  const content = prepareHeadings(decodePostHtml(post.content));
+  return <BlogPage post={post} content={content} relatedPosts={relatedPosts} />;
 }
+
 /**
  * Up to three other published posts, preferring the same category and
  * topping up with the most recent ones. Never blocks the article on failure.
  */
-async function getRelatedPosts(post: NonNullable<PostSelect>) {
+async function getRelatedPosts(post: PostForPath) {
   const related = new Map<number, PostSelect>();
   const collect = (candidates: PostSelect[]) => {
     for (const candidate of candidates) {
@@ -170,8 +162,4 @@ async function getRelatedPosts(post: NonNullable<PostSelect>) {
     console.error("Failed to load related posts:", error);
   }
   return [...related.values()];
-}
-
-async function isAllowedPrefix(path: string) {
-  return path === defaultPermalinkPrefix;
 }

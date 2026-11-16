@@ -1,3 +1,4 @@
+import { withBasePath } from "@/src/lib/base-path";
 import { useCallback, useEffect, useRef } from "react";
 
 export const useTrackView = (postId: number) => {
@@ -13,7 +14,7 @@ export const useTrackView = (postId: number) => {
       const now = Date.now();
       timeSpentRef.current = Math.round((now - startTimeRef.current) / 1000);
 
-      const response = await fetch("/api/track-view", {
+      const response = await fetch(withBasePath("/api/track-view"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

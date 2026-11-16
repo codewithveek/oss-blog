@@ -1,3 +1,4 @@
+import { withBasePath } from "@/src/lib/base-path";
 import { format } from "date-fns";
 import type { FeaturedPostType, PostSelect } from "@/src/types";
 import {
@@ -13,7 +14,7 @@ type AnyPost = PostSelect | FeaturedPostType;
 export function getPostImage(post: AnyPost, size = { w: 1200, h: 800 }) {
   return (
     post?.featured_image?.url ||
-    `/api/og?${objectToQueryParams({
+    withBasePath(`/api/og?${objectToQueryParams({
       title: post?.title,
       date: post?.published_at || post?.created_at,
       username: post?.author?.username,
@@ -21,7 +22,7 @@ export function getPostImage(post: AnyPost, size = { w: 1200, h: 800 }) {
       name: post?.author?.name,
       category: post?.category?.name,
       ...size,
-    })}`
+    })}`)
   );
 }
 

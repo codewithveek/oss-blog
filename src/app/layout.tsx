@@ -23,6 +23,7 @@ export async function generateMetadata(
   const previousImages = (await parent).openGraph?.images || [];
 
   return {
+    // Includes the base path; relative metadata URLs below resolve against it.
     metadataBase: new URL(getSiteUrl()),
     title: siteSettings?.siteName?.value,
     description: siteSettings?.siteDescription?.value,

@@ -23,7 +23,7 @@ export async function generateMetadata(
       type: "website",
       images: [
         {
-          url: `/api/og?title=${categoryName} - Articles and Posts`,
+          url: `/api/og?title=${encodeURIComponent(`${categoryName} - Articles and Posts`)}`,
           width: 1200,
           height: 630,
           alt: `${categoryName} category`,

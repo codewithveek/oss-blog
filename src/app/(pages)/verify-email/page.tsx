@@ -1,4 +1,5 @@
 "use client";
+import { withBasePath } from "@/src/lib/base-path";
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -20,7 +21,7 @@ export default function VerifyEmail() {
   useEffect(() => {
     if (!token) return;
 
-    fetch("/api/auth/verify-email", {
+    fetch(withBasePath("/api/auth/verify-email"), {
       method: "POST",
       body: JSON.stringify({ token }),
       headers: { "Content-Type": "application/json" },

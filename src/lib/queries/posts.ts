@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/src/db";
 import { posts } from "@/src/db/schemas";
 import { PostInsert } from "@/src/types";
-import { eq, sql, and, desc, asc } from "drizzle-orm";
+import { eq, sql, and, desc, asc, or, isNull } from "drizzle-orm";
 import { anyContainsText, containsText, postInCategory } from "@/src/db/helpers/search";
 
 import { getSession } from "../auth/next-auth";
@@ -34,6 +34,10 @@ export async function getPosts({
   }
   if (status && status !== "all") {
     whereConditions.push(eq(posts.status, status));
+  }
+  // Private posts are only listed in the dashboard.
+  if (access !== "dashboard") {
+    whereConditions.push(or(isNull(posts.visibility), eq(posts.visibility, "public")));
   }
   if (access === "dashboard") {
     const session = await getSession();

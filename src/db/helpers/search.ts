@@ -29,9 +29,12 @@ export function anyContainsText(columns: AnyColumn[], term: string): SQL {
  */
 export function postInCategory(category: string): SQL {
   const value = category.trim().toLowerCase();
+  // The subquery's columns use a literal alias: inside db.query.*.findMany,
+  // Drizzle re-qualifies every column object with the outer table's alias,
+  // which would turn categories.name into posts.name.
   return sql`exists (
-    select 1 from ${categories}
-    where ${categories.id} = ${posts.category_id}
-      and (lower(${categories.name}) = ${value} or lower(${categories.slug}) = ${value})
+    select 1 from ${categories} as post_category
+    where post_category.id = ${posts.category_id}
+      and (lower(post_category.name) = ${value} or lower(post_category.slug) = ${value})
   )`;
 }

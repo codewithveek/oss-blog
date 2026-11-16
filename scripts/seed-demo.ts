@@ -9,6 +9,7 @@
  * media sit in the "demo" folder), so removal never touches real content.
  * Requires the base seed (`pnpm db:seeds`) to have created roles first.
  */
+import "./load-env";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { db } from "../src/db";
 import {
