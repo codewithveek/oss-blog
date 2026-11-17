@@ -16,6 +16,7 @@ import {
 } from "@/src/utils";
 import { or, eq } from "drizzle-orm";
 import { canViewPost } from "@/src/lib/queries/post-by-path";
+import { getPostUpdate } from "@/src/lib/content/post-update";
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -68,21 +69,32 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ slugOrPos
             { status: 404 }
           );
 
+        // Only editable fields are applied (the whole body used to be, so
+        // authors could change author_id or publish without permission).
+        const result = getPostUpdate(body, {
+          permissions: session?.user?.permissions ?? [],
+          currentStatus: oldPost.status,
+        });
+        if ("error" in result) {
+          return NextResponse.json({ message: result.error }, { status: 403 });
+        }
+        const { update } = result;
+
         await db
           .update(posts)
           .set({
-            ...body,
-            ...(typeof body?.content === "string" && {
-              content: sanitizeStoredPostHtml(body.content),
+            ...update,
+            ...(typeof update.content === "string" && {
+              content: sanitizeStoredPostHtml(update.content),
+              reading_time: calculateReadingTime(
+                stripHtml(decodeAndSanitizeHtml(update.content))
+              ),
             }),
-            scheduled_at: body.scheduled_at
-              ? new Date(body.scheduled_at)
-              : null,
-            reading_time: body?.content
-              ? calculateReadingTime(
-                  stripHtml(decodeAndSanitizeHtml(body?.content || ""))
-                )
-              : oldPost?.reading_time,
+            // Only touch the schedule when it was sent; autosaves (which
+            // send changed fields only) used to clear it.
+            ...("scheduled_at" in update && {
+              scheduled_at: update.scheduled_at ? new Date(update.scheduled_at) : null,
+            }),
             updated_at: new Date(),
           })
           .where(

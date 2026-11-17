@@ -1,413 +1,213 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import {
-  Box,
-  Card,
-  CardBody,
-  Stack,
-  Text,
-  Button,
-  HStack,
-  Badge,
-  InputGroup,
-  Input,
-  Select,
-  useToast,
-  Modal,
-  ModalOverlay,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  useDisclosure,
-  Table,
-  Thead,
-  Tbody,
-  Tr,
-  Th,
-  Td,
-  IconButton,
-  Tooltip,
-  VStack,
-  TableContainer,
-  InputLeftElement,
-} from "@chakra-ui/react";
-
+import Link from "next/link";
 import { format } from "date-fns";
-import { Link } from "@chakra-ui/next-js";
-import { PermissionGuard } from "../../../PermissionGuard";
-import { useAuth } from "@/src/hooks/useAuth";
-import { PaginatedResponse, PostInsert, PostSelect } from "@/src/types";
-import { generatePostUrl, objectToQueryParams } from "@/src/utils";
-import DashHeader from "../../../Dashboard/Header";
-import Loader from "../../../Loader";
-import axios from "axios";
-import { useQuery } from "@tanstack/react-query";
-import Pagination from "../../../Pagination";
-import { PageTitleHeader } from "../../../Dashboard/PageTitleCard";
+import { ExternalLinkIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, RotateCcwIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { ConfirmDialog } from "@/src/components/dashboard/confirm-dialog";
+import { DashboardPageHeader } from "@/src/components/dashboard/page-header";
+import { PostStatusBadge } from "@/src/components/dashboard/status-badge";
+import { Pagination } from "@/src/components/pagination";
+import { Avatar, AvatarFallback, AvatarImage } from "@/src/components/ui/avatar";
+import { buttonVariants } from "@/src/components/ui/button";
 import {
-  createColumnHelper,
-  flexRender,
-  tableFeatures,
-  useTable,
-} from "@tanstack/react-table";
-import {
-  LuExternalLink,
-  LuFilePen,
-  LuPlus,
-  LuSearch,
-  LuTrash2,
-} from "react-icons/lu";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/src/components/ui/dropdown-menu";
+import { Input } from "@/src/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/components/ui/select";
+import { Skeleton } from "@/src/components/ui/skeleton";
+import { useCan } from "@/src/hooks/use-can";
+import { POST_SORTS, POST_STATUS_FILTERS, useDashboardPosts } from "@/src/hooks/use-dashboard-posts";
+import { getInitials } from "@/src/lib/content/post";
+import { generatePostUrl } from "@/src/utils";
 
-type PostRow = NonNullable<PostSelect>;
-const postTableFeatures = tableFeatures({});
-const emptyPosts: PostRow[] = [];
+const statusLabels = { all: "All statuses", published: "Published", draft: "Drafts", deleted: "Deleted" };
+const sortLabels = { recent: "Recently created", published_at: "Recently published", popular: "Most viewed" };
 
-const PostsDashboard = () => {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("created_at");
-  const [isCreatingPost, setCreatingPost] = useState(false);
-  const [sortOrder, setSortOrder] = useState("desc");
-  const [page, setPage] = useState(1);
-  const [limit] = useState(20);
-  const [selectedPost, setSelectedPost] = useState<PostSelect | null>(null);
-  const { isOpen, onOpen, onClose } = useDisclosure();
-  const toast = useToast({
-    status: "success",
-    duration: 3000,
-    isClosable: true,
-    position: "top",
-  });
-  const { user } = useAuth();
-
-  const columnHelper = createColumnHelper<typeof postTableFeatures, PostRow>();
-
-  const columns = columnHelper.columns([
-    columnHelper.accessor("title", {
-      header: "Title",
-      cell: (info) => <Text noOfLines={2}>{info.getValue()}</Text>,
-    }),
-    columnHelper.accessor("status", {
-      header: "Status",
-      cell: (info) => (
-        <Badge
-          colorScheme={getStatusColor(info.getValue())}
-          rounded="md"
-          px={2}
-          textTransform="capitalize"
-        >
-          {info.getValue()}
-        </Badge>
-      ),
-    }),
-    columnHelper.accessor("author.name", {
-      header: "Author",
-    }),
-    columnHelper.accessor("published_at", {
-      header: "Published At",
-      cell: (info) =>
-        info.getValue()
-          ? format(new Date(info.getValue() as Date), "dd/MM/yyyy hh:mm a")
-          : "Not published",
-    }),
-    columnHelper.display({
-      id: "actions",
-      header: "Actions",
-      cell: ({ row }) => {
-        const post = row.original;
-        return (
-          <HStack spacing={2}>
-            <Tooltip label="Preview">
-              <IconButton
-                icon={<LuExternalLink />}
-                as={Link}
-                isExternal
-                href={generatePostUrl(post)}
-                aria-label="Preview"
-                size="sm"
-                variant="ghost"
-              />
-            </Tooltip>
-            <PermissionGuard
-              requiredPermission="posts:edit"
-              isOwner={post?.author?.auth_id === user?.id}
-            >
-              <Tooltip label="Edit">
-                <IconButton
-                  icon={<LuFilePen />}
-                  as={Link}
-                  href={`/dashboard/posts/edit/${post?.post_id}`}
-                  aria-label="Edit"
-                  size="sm"
-                  variant="ghost"
-                />
-              </Tooltip>
-            </PermissionGuard>
-            <PermissionGuard requiredPermission="posts:delete">
-              <Tooltip label="Delete">
-                <IconButton
-                  icon={<LuTrash2 />}
-                  aria-label="Delete"
-                  size="sm"
-                  onClick={() => handleDelete(post)}
-                  colorScheme="red"
-                  variant="ghost"
-                />
-              </Tooltip>
-            </PermissionGuard>
-          </HStack>
-        );
-      },
-    }),
-  ]);
-
-  const fetchPosts = async () => {
-    try {
-      let url;
-      if (searchTerm) {
-        url = `/api/posts/search?${objectToQueryParams({
-          q: searchTerm,
-          page,
-          limit,
-          status: statusFilter,
-          access: "dashboard",
-          sortBy,
-          sortOrder,
-        })}`;
-      } else {
-        url = `/api/posts?${objectToQueryParams({
-          page,
-          limit,
-          status: statusFilter,
-          sortBy,
-          sortOrder,
-          access: "dashboard",
-        })}`;
-      }
-
-      const { data } = await axios<PaginatedResponse<PostSelect>>(url);
-      return data;
-    } catch (error) {
-      toast({
-        title: "Error fetching posts",
-        status: "error",
-      });
-    }
-  };
-
-  const {
-    refetch,
-    data,
-    isPending: loading,
-  } = useQuery({
-    queryKey: ["posts", page, statusFilter, sortBy, sortOrder],
-    queryFn: fetchPosts,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-  });
-
-  const posts = data?.data;
-  const totalPages = data?.meta?.totalPages;
-
-  const table = useTable({
-    features: postTableFeatures,
-    data: (posts as PostRow[] | undefined) ?? emptyPosts,
-    columns,
-  });
-
-  useEffect(() => {
-    const debounceTimer = setTimeout(() => {
-      if (searchTerm) {
-        setPage(1);
-        refetch();
-      }
-    }, 500);
-
-    return () => clearTimeout(debounceTimer);
-  }, [searchTerm, refetch]);
-
-  const handleDelete = (post: PostSelect) => {
-    setSelectedPost(post);
-    onOpen();
-  };
-
-  const confirmDelete = async () => {
-    try {
-      await axios.delete(`/api/posts/${selectedPost?.post_id}`);
-      toast({
-        title: "Post deleted successfully",
-      });
-      refetch();
-      onClose();
-    } catch (error: any) {
-      toast({
-        title: "Error deleting post",
-        description: error?.message,
-        status: "error",
-      });
-    }
-  };
-
-  const getStatusColor = (status: PostInsert["status"]) =>
-    ({
-      published: "green",
-      draft: "gray",
-      deleted: "red",
-    })[status!] || "gray";
+export default function PostsDashboard() {
+  const list = useDashboardPosts();
+  const { can, userId } = useCan();
 
   return (
-    <Box>
-      <DashHeader />
-      <Box p={{ base: 4, md: 5 }}>
-        <Card rounded={"lg"} mb={6}>
-          <PageTitleHeader title={"Posts"}>
-            <Button
-              leftIcon={<LuPlus />}
-              rounded="md"
-              as={Link}
-              href="/dashboard/posts/new"
-              _hover={{ textDecoration: "none" }}
-              isLoading={isCreatingPost}
-              onClick={() => {
-                setCreatingPost(true);
-              }}
-            >
-              New Post
-            </Button>
-          </PageTitleHeader>
-          <CardBody px={{ base: 3, lg: 4 }}>
-            <Stack direction={{ base: "column", md: "row" }} spacing={4} mb={6}>
-              <InputGroup maxW={{ md: "320px" }} rounded={"md"}>
-                <InputLeftElement>
-                  <LuSearch />
-                </InputLeftElement>
-                <Input
-                  rounded="md"
-                  placeholder="Search posts..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </InputGroup>
-              <Select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setPage(1);
-                }}
-                maxW={{ md: "200px" }}
-              >
-                <option value="all">All Status</option>
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
-                <option value="deleted">Deleted</option>
-              </Select>
-              <Select
-                value={sortBy}
-                onChange={(e) => {
-                  setSortBy(e.target.value);
-                  setPage(1);
-                }}
-                maxW={{ md: "200px" }}
-                rounded="md"
-              >
-                <option value="recent">Recent</option>
-                <option value="published_at">Published Date</option>
-                <option value="popular">Popular</option>
-              </Select>
-              <Select
-                value={sortOrder}
-                onChange={(e) => {
-                  setSortOrder(e.target.value);
-                  setPage(1);
-                }}
-                maxW={{ md: "150px" }}
-                rounded="md"
-              >
-                <option value="desc">Descending</option>
-                <option value="asc">Ascending</option>
-              </Select>
-            </Stack>
+    <div className="space-y-6">
+      <DashboardPageHeader
+        title="Posts"
+        description={list.isLoading ? undefined : `${list.total.toLocaleString()} ${list.total === 1 ? "post" : "posts"}`}
+        actions={
+          can("posts:create") && (
+            <Link href="/dashboard/posts/new" className={buttonVariants()}>
+              <PlusIcon />
+              New post
+            </Link>
+          )
+        }
+      />
 
-            {loading && <Loader loadingText={"Loading posts"} />}
+      <div className="rounded-xl border bg-background shadow-xs">
+        <div className="flex flex-col gap-3 border-b p-4 md:flex-row md:items-center">
+          <div className="relative md:w-80">
+            <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle-foreground" />
+            <Input
+              type="search"
+              aria-label="Search posts"
+              placeholder="Search posts"
+              value={list.search}
+              onChange={(event) => list.setSearch(event.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <div className="flex gap-3 md:ml-auto">
+            <Select value={list.status} onValueChange={(value) => list.setStatus(value as (typeof POST_STATUS_FILTERS)[number])}>
+              <SelectTrigger aria-label="Status" className="min-w-36">
+                <SelectValue>{(value: keyof typeof statusLabels) => statusLabels[value]}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {POST_STATUS_FILTERS.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {statusLabels[status]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={list.sort} onValueChange={(value) => list.setSort(value as (typeof POST_SORTS)[number])}>
+              <SelectTrigger aria-label="Sort" className="min-w-44">
+                <SelectValue>{(value: keyof typeof sortLabels) => sortLabels[value]}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {POST_SORTS.map((sort) => (
+                  <SelectItem key={sort} value={sort}>
+                    {sortLabels[sort]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
 
-            {posts && posts.length > 0 && (
-              <>
-                <TableContainer>
-                  <Table variant="simple">
-                    <Thead>
-                      {table.getHeaderGroups().map((headerGroup) => (
-                        <Tr key={headerGroup.id}>
-                          {headerGroup.headers.map((header) => (
-                            <Th key={header.id}>
-                              {flexRender(
-                                header.column.columnDef.header,
-                                header.getContext()
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" aria-busy={list.isFetching}>
+            <thead className="bg-surface text-left text-xs font-semibold text-muted-foreground">
+              <tr>
+                <th scope="col" className="px-4 py-3">Title</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="hidden px-4 py-3 md:table-cell">Author</th>
+                <th scope="col" className="hidden px-4 py-3 lg:table-cell">Date</th>
+                <th scope="col" className="w-12 px-4 py-3"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {list.isLoading
+                ? Array.from({ length: 6 }, (_, index) => (
+                    <tr key={index}>
+                      <td className="px-4 py-4" colSpan={5}><Skeleton className="h-5 w-full" /></td>
+                    </tr>
+                  ))
+                : list.posts.map((post) => {
+                    const isOwner = post.author?.auth_id === userId;
+                    const canEdit = isOwner || can("posts:edit");
+                    const date = post.published_at || post.created_at;
+                    return (
+                      <tr key={post.id} className="hover:bg-surface/60">
+                        <td className="max-w-md px-4 py-3">
+                          {canEdit ? (
+                            <Link href={`/dashboard/posts/edit/${post.post_id}`} className="font-semibold text-foreground hover:underline">
+                              {post.title || "Untitled"}
+                            </Link>
+                          ) : (
+                            <span className="font-semibold text-foreground">{post.title || "Untitled"}</span>
+                          )}
+                          {post.category?.name && <p className="mt-0.5 text-xs text-muted-foreground">{post.category.name}</p>}
+                        </td>
+                        <td className="px-4 py-3">
+                          <PostStatusBadge status={post.status} scheduledAt={post.scheduled_at} />
+                        </td>
+                        <td className="hidden px-4 py-3 md:table-cell">
+                          <span className="flex items-center gap-2">
+                            <Avatar className="size-7">
+                              {post.author?.avatar && <AvatarImage src={post.author.avatar} alt="" />}
+                              <AvatarFallback className="text-xs">{getInitials(post.author?.name)}</AvatarFallback>
+                            </Avatar>
+                            <span className="truncate text-muted-foreground">{post.author?.name}</span>
+                          </span>
+                        </td>
+                        <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground lg:table-cell">
+                          {date ? format(new Date(date), "d MMM yyyy") : "—"}
+                          <span className="block text-xs text-subtle-foreground">{post.published_at ? "Published" : "Created"}</span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger aria-label={`Actions for ${post.title || "post"}`} className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
+                              <MoreHorizontalIcon />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-44">
+                              {canEdit && (
+                                <DropdownMenuItem render={<Link href={`/dashboard/posts/edit/${post.post_id}`} />}>
+                                  <PencilIcon />
+                                  Edit
+                                </DropdownMenuItem>
                               )}
-                            </Th>
-                          ))}
-                        </Tr>
-                      ))}
-                    </Thead>
-                    <Tbody>
-                      {table.getRowModel().rows.map((row) => (
-                        <Tr key={row.id}>
-                          {row.getAllCells().map((cell) => (
-                            <Td key={cell.id}>
-                              {flexRender(
-                                cell.column.columnDef.cell,
-                                cell.getContext()
+                              <DropdownMenuItem render={<a href={generatePostUrl(post)} target="_blank" rel="noopener noreferrer" />}>
+                                <ExternalLinkIcon />
+                                {post.status === "published" ? "View" : "Preview"}
+                              </DropdownMenuItem>
+                              {canEdit && post.status === "deleted" && (
+                                <DropdownMenuItem onClick={() => list.restore(post.post_id)}>
+                                  <RotateCcwIcon />
+                                  Restore as draft
+                                </DropdownMenuItem>
                               )}
-                            </Td>
-                          ))}
-                        </Tr>
-                      ))}
-                    </Tbody>
-                  </Table>
-                </TableContainer>
-                <Box mx={"auto"} pt={5}>
-                  <Pagination
-                    currentPage={page}
-                    totalPages={totalPages || 1}
-                    onPageChange={(newPage) => {
-                      setPage(newPage);
-                    }}
-                  />
-                </Box>
-              </>
-            )}
+                              {can("posts:delete") && post.status !== "deleted" && (
+                                <>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem variant="destructive" onClick={() => list.askToDelete(post)}>
+                                    <Trash2Icon />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
+            </tbody>
+          </table>
+          {!list.isLoading && !list.posts.length && (
+            <p className="px-4 py-16 text-center text-muted-foreground">
+              {list.isError
+                ? "Posts couldn't be loaded. Refresh to try again."
+                : list.search || list.status !== "all"
+                  ? "No posts match these filters."
+                  : "No posts yet. Write your first one."}
+            </p>
+          )}
+        </div>
 
-            {!loading && !posts?.length && (
-              <VStack justify="center" h="200px">
-                <Text color="gray.400" fontWeight={500} fontSize={"large"}>
-                  No posts found
-                </Text>
-              </VStack>
-            )}
-          </CardBody>
-        </Card>
+        <Pagination
+          currentPage={list.page}
+          totalPages={list.totalPages}
+          onPageChange={list.setPage}
+          isLoading={list.isFetching}
+          className="mx-4 mb-4 pt-4"
+        />
+      </div>
 
-        <Modal isOpen={isOpen} onClose={onClose}>
-          <ModalOverlay />
-          <ModalContent>
-            <ModalHeader>Delete Post</ModalHeader>
-            <ModalBody>
-              Are you sure you want to delete &apos;{selectedPost?.title}&apos;?
-              This action cannot be undone.
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="ghost" mr={3} onClick={onClose}>
-                Cancel
-              </Button>
-              <Button colorScheme="red" onClick={confirmDelete}>
-                Delete
-              </Button>
-            </ModalFooter>
-          </ModalContent>
-        </Modal>
-      </Box>
-    </Box>
+      <ConfirmDialog
+        open={list.pendingDelete !== null}
+        onOpenChange={(open) => !open && list.cancelDelete()}
+        title="Delete this post?"
+        description={
+          <>
+            “{list.pendingDelete?.title || "Untitled"}” will be removed from the site. You can still find it under the
+            Deleted filter.
+          </>
+        }
+        isPending={list.isDeleting}
+        onConfirm={list.confirmDelete}
+      />
+    </div>
   );
-};
-
-export default PostsDashboard;
+}
