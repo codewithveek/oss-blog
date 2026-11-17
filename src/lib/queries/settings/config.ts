@@ -38,4 +38,19 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   socialFacebook: { value: "", enabled: true, encrypted: false },
   socialInstagram: { value: "", enabled: true, encrypted: false },
   socialYoutube: { value: "", enabled: true, encrypted: false },
+  // Videos on the tutorials page, as a JSON array of { title, videoId }.
+  tutorialVideos: { value: "[]", enabled: true, encrypted: false },
+  resendApiKey: { value: "", enabled: true, encrypted: false },
 };
+
+/**
+ * Settings safe to send to every visitor (embedded in each page). Anything
+ * not listed here, secrets included, stays on the server.
+ */
+export const PUBLIC_SETTING_KEYS = [
+  "siteName", "siteDescription", "siteOpengraph", "siteFavicon", "siteLogo",
+  "siteLogoMobile", "showSiteNameWithLogo", "maintenanceMode", "localPostAnalytics",
+  "emailFrom", "gaId", "gtmId", "cloudinaryName", "maxUploadSize", "defaultMediaFolder",
+  "socialX", "socialGithub", "socialLinkedin", "socialFacebook", "socialInstagram",
+  "socialYoutube", "tutorialVideos",
+] as const satisfies readonly (keyof typeof DEFAULT_SETTINGS)[];

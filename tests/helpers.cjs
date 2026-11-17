@@ -34,7 +34,7 @@ function loadModule(file, mocks = {}, cache = new Map()) {
   const module = { exports: {} };
   cache.set(filename, module);
   vm.runInNewContext(code, {
-    module, exports: module.exports, console, URL, process,
+    module, exports: module.exports, console, URL, URLSearchParams, process, Buffer, TextEncoder, TextDecoder,
     require(name) {
       if (Object.hasOwn(mocks, name)) return mocks[name];
       if (name === 'server-only') return {};

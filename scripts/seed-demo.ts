@@ -4,6 +4,7 @@
  *
  *   pnpm db:seed-demo           add the demo content (safe to re-run)
  *   pnpm db:seed-demo --remove  delete everything this script created
+ *   DEMO_ADMIN_PASSWORD=… pnpm db:seed-demo   also create admin@demo.penstack.dev
  *
  * Every demo record is identifiable (authors use @demo.penstack.dev emails,
  * media sit in the "demo" folder), so removal never touches real content.
@@ -22,6 +23,7 @@ import {
   tags,
   users,
 } from "../src/db/schemas";
+import bcrypt from "bcryptjs";
 import { calculateReadingTime, IdGenerator, stripHtml } from "../src/utils";
 
 const DEMO_EMAIL_DOMAIN = "demo.penstack.dev";
@@ -419,11 +421,49 @@ async function upsertAuthor(author: (typeof demoAuthors)[number], roleId: number
   return authId;
 }
 
+/**
+ * Demo administrator for trying the dashboard: admin@demo.penstack.dev.
+ * Only created when DEMO_ADMIN_PASSWORD is set, so no default password ever
+ * exists; re-running with a new value updates it. Removed with --remove.
+ */
+async function upsertDemoAdmin() {
+  const password = process.env.DEMO_ADMIN_PASSWORD;
+  if (!password) {
+    console.log("ℹ️  Skipping demo admin (set DEMO_ADMIN_PASSWORD to create one)");
+    return;
+  }
+  if (password.length < 12) throw new Error("DEMO_ADMIN_PASSWORD must be at least 12 characters");
+
+  const adminRole = await db.query.roles.findFirst({ where: eq(roles.name, "admin") });
+  if (!adminRole) throw new Error("Roles are missing. Run the base seed first: pnpm db:seeds");
+
+  const email = `admin@${DEMO_EMAIL_DOMAIN}`;
+  const hashed = await bcrypt.hash(password, 10);
+  const existing = await db.query.users.findFirst({ where: eq(users.email, email) });
+  if (existing) {
+    await db.update(users).set({ password: hashed, role_id: adminRole.id }).where(eq(users.email, email));
+  } else {
+    await db.insert(users).values({
+      name: "Demo Admin",
+      username: "demo-admin",
+      email,
+      password: hashed,
+      auth_id: IdGenerator.bigIntId(),
+      role_id: adminRole.id,
+      auth_type: "local",
+      email_verified: true,
+      title: "Administrator",
+    });
+  }
+  console.log(`✅ Demo admin ready: ${email}`);
+}
+
 async function seed() {
   const authorRole = await db.query.roles.findFirst({ where: eq(roles.name, "author") });
   if (!authorRole) {
     throw new Error("Roles are missing. Run the base seed first: pnpm db:seeds");
   }
+  await upsertDemoAdmin();
 
   const categoryIds = new Map<string, number>();
   for (const category of demoCategories) {

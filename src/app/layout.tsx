@@ -6,7 +6,7 @@ import ReactQueryClient from "../providers/react-query";
 import AuthProvider from "../providers/auth";
 import { getSession } from "../lib/auth/next-auth";
 import { SiteConfigProvider } from "../context/SiteConfig";
-import { getSettings } from "../lib/queries/settings";
+import { getPublicSettings, getSettings } from "../lib/queries/settings";
 import { NuqsProvider } from "../providers/nuqs";
 import { AnalyticsProviders } from "../providers/analytics";
 import { getSiteUrl } from "../utils/url";
@@ -74,7 +74,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const session = await getSession();
-  const siteSettings = await getSettings();
+  const [siteSettings, publicSettings] = await Promise.all([getSettings(), getPublicSettings()]);
 
   return (
     <html
@@ -83,7 +83,8 @@ export default async function RootLayout({
     >
       <body>
         <AnalyticsProviders settings={siteSettings} />
-        <SiteConfigProvider initialConfig={siteSettings}>
+        {/* Only public settings reach the browser; secrets stay on the server. */}
+        <SiteConfigProvider initialConfig={publicSettings}>
           <ReactQueryClient>
             <AuthProvider session={session}>
               <NuqsProvider>

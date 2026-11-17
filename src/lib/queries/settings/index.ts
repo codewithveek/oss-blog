@@ -1,13 +1,13 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { db } from "@/src/db";
 import { siteSettings } from "@/src/db/schemas";
-import { SiteSettings } from "@/src/types";
-import { DEFAULT_SETTINGS } from "./config";
+import { SettingEntry, SiteSettings } from "@/src/types";
 import { isSecretKey } from "@/src/utils";
 import { encryptKey } from "../../encryption";
+import { DEFAULT_SETTINGS, PUBLIC_SETTING_KEYS } from "./config";
 
-import { unstable_cache } from "next/cache";
-
+/** All settings, secrets included (encrypted). Server-side use only. */
 export const getSettings = unstable_cache(
   async () => {
     const settings = await db.select().from(siteSettings);
@@ -27,26 +27,53 @@ export const getSettings = unstable_cache(
   { tags: ["getSettings"] }
 );
 
-export async function updateSettings(newSettings: SiteSettings) {
-  const operations = Object.entries(newSettings).map(([key, setting]) => {
-    const value =
-      isSecretKey(key) && setting.value && !setting.encrypted
-        ? encryptKey(setting.value)
-        : setting.value;
+/**
+ * The settings any visitor may see (PUBLIC_SETTING_KEYS). This is what pages
+ * embed for client components; secrets never leave the server.
+ */
+export async function getPublicSettings(): Promise<SiteSettings> {
+  const settings = await getSettings();
+  const publicSettings = Object.fromEntries(
+    PUBLIC_SETTING_KEYS.map((key) => [key, settings[key] ?? DEFAULT_SETTINGS[key]])
+  );
+  return { ...emptySettings(), ...publicSettings } as SiteSettings;
+}
 
-    return db
+/** Every known key with an empty value, so client code can read any key safely. */
+function emptySettings() {
+  return Object.fromEntries(
+    Object.keys(DEFAULT_SETTINGS).map((key) => [
+      key,
+      { value: "", enabled: false, encrypted: false } satisfies SettingEntry,
+    ])
+  );
+}
+
+/**
+ * Saves settings. Only known keys are accepted. Secret values are encrypted
+ * once: a value equal to what's stored is the existing ciphertext coming
+ * back from the dashboard and is kept as-is.
+ */
+export async function updateSettings(newSettings: Partial<SiteSettings>) {
+  const current = await getSettings();
+
+  for (const [key, setting] of Object.entries(newSettings)) {
+    if (!setting || !(key in DEFAULT_SETTINGS)) continue;
+
+    const value = String(setting.value ?? "");
+    const secret = isSecretKey(key);
+    const unchanged = value === current[key]?.value;
+    const storedValue = secret && value && !unchanged ? encryptKey(value) : value;
+    const encrypted = secret && !!storedValue && (unchanged ? !!current[key]?.encrypted || !!value : true);
+    const enabled = Boolean(setting.enabled);
+
+    await db
       .insert(siteSettings)
-      .values({
-        key,
-        value,
-        enabled: setting.enabled,
-      })
+      .values({ key, value: storedValue, enabled, encrypted })
       .onDuplicateKeyUpdate({
-        set: { key, value, updated_at: new Date() },
+        // `enabled` and `encrypted` used to be left out here, so toggles on
+        // existing settings never saved.
+        set: { value: storedValue, enabled, encrypted, updated_at: new Date() },
       });
-  });
-
-  for (const operation of operations) {
-    await operation;
   }
 }
