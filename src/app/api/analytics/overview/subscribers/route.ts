@@ -1,10 +1,11 @@
+import { checkPermission } from "@/src/lib/auth/check-permission";
 import { NextResponse } from "next/server";
 import { db } from "@/src/db";
 import { newsletterSubscribers } from "@/src/db/schemas/newsletter.sql";
 import { desc, sql, count, and, eq, gte, lt } from "drizzle-orm";
 import { calculatePercentageDifference } from "@/src/utils";
 
-export async function GET() {
+async function handleGet() {
   try {
     const totalSubscribers = await db
       .select({ count: count() })
@@ -58,4 +59,9 @@ export async function GET() {
       { status: 500 }
     );
   }
+}
+
+// Site statistics are for dashboard users who may view analytics.
+export async function GET() {
+  return checkPermission({ requiredPermission: "analytics:view" }, handleGet);
 }

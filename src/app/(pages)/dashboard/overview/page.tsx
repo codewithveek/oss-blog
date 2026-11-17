@@ -1,14 +1,10 @@
+import type { Metadata } from "next";
 import Overview from "@/src/app/components/pages/Dashboard/Overview";
-import { PermissionGuard } from "@/src/app/components/PermissionGuard";
-import { Metadata } from "next";
+import { requirePermission } from "@/src/lib/auth/require-permission";
 
-export const metadata: Metadata = {
-  title: "Dashboard | Overview",
-};
-export default function Page() {
-  return (
-    <PermissionGuard requiredPermission={'analytics:view'} shouldRedirect>
-      <Overview />
-    </PermissionGuard>
-  );
+export const metadata: Metadata = { title: "Overview" };
+
+export default async function Page() {
+  await requirePermission("analytics:view");
+  return <Overview />;
 }

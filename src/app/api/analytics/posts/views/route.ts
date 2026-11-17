@@ -1,9 +1,10 @@
+import { checkPermission } from "@/src/lib/auth/check-permission";
 import { NextRequest, NextResponse } from "next/server";
 import { getAggregatedPostViews } from "@/src/lib/queries/aggregated-post-views";
 import { AggregatedPostViews } from "@/src/types";
 import { addDays, subDays, subYears } from "date-fns";
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   try {
     const { searchParams } = request.nextUrl;
     const timeRange =
@@ -89,4 +90,9 @@ function fillMissingDates(
   }
 
   return filledData;
+}
+
+// Site statistics are for dashboard users who may view analytics.
+export async function GET(request: NextRequest) {
+  return checkPermission({ requiredPermission: "analytics:view" }, () => handleGet(request));
 }
