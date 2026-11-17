@@ -1,33 +1,24 @@
-import { ReactNode } from "react";
-import DashboardLayout from "../../components/pages/Dashboard/Layout";
-import { getSession } from "@/src/lib/auth/next-auth";
+import type { ReactNode } from "react";
+import type { Metadata } from "next";
+import { DashboardShell } from "@/src/components/dashboard/shell";
 import { getDashboardNavigation } from "@/src/lib/dashboard/nav-links";
-import { Metadata } from "next";
+import { getSession } from "@/src/lib/auth/next-auth";
 
 export const metadata: Metadata = {
-  robots: {
-    index: false,
-    follow: false,
-    nocache: true,
-    googleBot: {
-      index: false,
-      follow: false,
-      noimageindex: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-    noimageindex: true,
-  },
+  title: { default: "Dashboard", template: "%s · Dashboard" },
+  robots: { index: false, follow: false, nocache: true },
 };
-export default async function DashLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const session = await getSession();
-  const permissions = session?.user?.permissions!;
 
-  const navLinks = getDashboardNavigation(permissions);
-  return <DashboardLayout navLinks={navLinks}>{children}</DashboardLayout>;
+export default async function DashLayout({ children }: { children: ReactNode }) {
+  const session = await getSession();
+  const permissions = session?.user?.permissions ?? [];
+
+  return (
+    <DashboardShell
+      items={getDashboardNavigation(permissions)}
+      canCreatePost={permissions.includes("posts:create")}
+    >
+      {children}
+    </DashboardShell>
+  );
 }

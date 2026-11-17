@@ -1,262 +1,239 @@
 "use client";
-
-import {
-  Box,
-  Container,
-  Tabs,
-  TabList,
-  TabPanels,
-  Tab,
-  TabPanel,
-  Button,
-  useToast,
-  Card,
-  CardBody,
-  Alert,
-  AlertIcon,
-  useDisclosure,
-} from "@chakra-ui/react";
-import { useState, useEffect } from "react";
-import { SiteSettings } from "@/src/types";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
-import DashHeader from "../../../Dashboard/Header";
-import Loader from "@/src/app/components/Loader";
+import { useState } from "react";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { MediaModal } from "@/src/app/components/Dashboard/Medias/MediaModal";
-import { GeneralPanel } from "./TabPanels/GeneralPanel";
-import { AnalyticsPanel } from "./TabPanels/AnalyticsPanel";
-import { MonitoringPanel } from "./TabPanels/MonitoringPanel";
-import { MediaPanel } from "./TabPanels/MediaPanel";
-import { EmailPanel } from "./TabPanels/EmailPanel";
-import { AdvancedPanel } from "./TabPanels/AdvancedPanel";
-import { PageTitleHeader } from "../../../Dashboard/PageTitleCard";
-import { useSiteConfig } from "@/src/context/SiteConfig";
-import { parseAsString, useQueryState } from "nuqs";
-import { isEqual } from "lodash";
+import Loader from "@/src/app/components/Loader";
+import { DashboardPageHeader, DashboardPanel } from "@/src/components/dashboard/page-header";
+import {
+  ImageSetting,
+  SecretSetting,
+  SettingRow,
+  TextareaSetting,
+  TextSetting,
+  ToggledTextSetting,
+  ToggleSetting,
+} from "@/src/components/dashboard/settings/fields";
+import { TutorialsEditor } from "@/src/components/dashboard/settings/tutorials-editor";
+import { Button } from "@/src/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
+import { useSettingsForm, type SettingsForm } from "@/src/hooks/use-settings-form";
+
+const SECTIONS = ["general", "social", "tutorials", "email", "analytics"] as const;
+type Section = (typeof SECTIONS)[number];
+const LABELS: Record<Section, string> = {
+  general: "General",
+  social: "Social links",
+  tutorials: "Tutorials",
+  email: "Email",
+  analytics: "Analytics",
+};
+
+type ImageField = "siteLogo" | "siteFavicon" | "siteOpengraph";
 
 export default function DashboardSettingsPage() {
-  const toast = useToast({ position: "top" });
-  const [isLoading, setIsLoading] = useState(false);
-  const settingsContext = useSiteConfig();
-  const [settings, setSettings] = useState<SiteSettings>(settingsContext);
-  const queryClient = useQueryClient();
-  const [hasChanges, setHasChanges] = useState(false);
-  const { isOpen, onClose, onOpen } = useDisclosure();
-
-  const [originalSettings, setOriginalSettings] =
-    useState<SiteSettings>(settingsContext);
-  const [currentMediaField, setCurrentMediaField] = useState<
-    "siteLogo" | "siteFavicon" | "siteOpengraph" | "siteMobileLogo" | null
-  >(null);
-
-  const { data, isFetching } = useQuery({
-    queryKey: ["settings"],
-    queryFn: fetchSettings,
-    staleTime: 1000 * 60 * 60 * 24,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-  });
-
-  async function fetchSettings() {
-    try {
-      const { data } = await axios<{ data: SiteSettings; message?: string }>(
-        "/api/settings"
-      );
-      const fetchedData = data.data;
-      setSettings({ ...fetchedData });
-      setOriginalSettings({ ...fetchedData });
-      return fetchedData;
-    } catch (error) {
-      toast({
-        title: "Failed to load settings",
-        status: "error",
-        duration: 3000,
-      });
-    }
-  }
-  const [activeTab, setActiveTab] = useQueryState(
+  const form = useSettingsForm();
+  const [section, setSection] = useQueryState(
     "tab",
-    parseAsString.withDefault("general")
+    parseAsStringLiteral(SECTIONS).withDefault("general")
   );
-  const tabs = [
-    { slug: "general", title: "General" },
-    { slug: "analytics", title: "Analytics" },
-    { slug: "monitoring", title: "Monitoring" },
-    { slug: "media", title: "Media" },
-    { slug: "email", title: "Email" },
-    { slug: "advanced", title: "Advanced" },
-  ];
+  const [pickingFor, setPickingFor] = useState<ImageField | null>(null);
 
-  useEffect(() => {
-    const settingsChanged = !isEqual(settings, originalSettings);
-    setHasChanges(settingsChanged);
-  }, [settings, originalSettings]);
-
-  const handleInputChange = (key: string, value: string) => {
-    setSettings((prev) => ({
-      ...prev,
-      [key]: { ...prev[key], value },
-    }));
-  };
-
-  const handleToggle = (key: string) => {
-    setSettings((prev) => ({
-      ...prev,
-      [key]: { ...prev[key], enabled: !prev[key].enabled },
-    }));
-  };
-
-  const handleMediaSelect = (url: string) => {
-    if (currentMediaField) {
-      handleInputChange(currentMediaField, url);
-    }
-    onClose();
-    setCurrentMediaField(null);
-  };
-
-  const openMediaModal = (
-    field: "siteLogo" | "siteFavicon" | "siteOpengraph" | "siteMobileLogo"
-  ) => {
-    setCurrentMediaField(field);
-    onOpen();
-  };
-
-  const handleSave = async () => {
-    setIsLoading(true);
-    try {
-      const changedSettings = Object.entries(settings).reduce(
-        (acc, [key, value]) => {
-          if (!isEqual(value, originalSettings[key])) {
-            acc[key] = value;
-          }
-          return acc;
-        },
-        {} as Partial<SiteSettings>
-      );
-
-      const { status } = await axios.post("/api/settings", changedSettings);
-
-      if (status < 200 || status >= 400)
-        throw new Error("Failed to save settings");
-
-      setHasChanges(false);
-      queryClient.invalidateQueries({
-        queryKey: ["settings"],
-        refetchType: "all",
-      });
-      toast({
-        title: "Settings saved successfully",
-        status: "success",
-        duration: 3000,
-      });
-    } catch (error) {
-      toast({
-        title: "Failed to save settings",
-        status: "error",
-        duration: 3000,
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  if (isFetching) {
-    return <Loader loadingText="Loading settings" />;
+  if (form.isLoading) return <Loader loadingText="Loading settings" />;
+  if (form.isError || !form.settings) {
+    return <p className="text-destructive">Settings couldn&apos;t be loaded. Refresh to try again.</p>;
   }
 
   return (
-    <Box>
-      <DashHeader />
-      <Container maxW="container.2xl" p={{ base: 4, md: 5 }}>
-        <Card>
-          <PageTitleHeader title={"Settings"}>
-            <Button
-              isLoading={isLoading}
-              onClick={handleSave}
-              rounded="md"
-              isDisabled={!hasChanges}
-            >
-              Save Changes
+    <div className="space-y-6 pb-24">
+      <DashboardPageHeader title="Settings" description="Manage how your blog looks and works." />
+
+      <Tabs value={section} onValueChange={(value) => setSection(value as Section)}>
+        <TabsList variant="line" className="w-full justify-start gap-2 overflow-x-auto border-b">
+          {SECTIONS.map((key) => (
+            <TabsTrigger key={key} value={key} className="flex-none px-3">
+              {LABELS[key]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+
+      <DashboardPanel>
+        {section === "general" && <GeneralSection form={form} onPick={setPickingFor} />}
+        {section === "social" && <SocialSection form={form} />}
+        {section === "tutorials" && <TutorialsSection form={form} />}
+        {section === "email" && <EmailSection form={form} />}
+        {section === "analytics" && <AnalyticsSection form={form} />}
+      </DashboardPanel>
+
+      {form.changedCount > 0 && (
+        <div
+          role="region"
+          aria-label="Unsaved changes"
+          className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-xl items-center justify-between gap-4 rounded-xl border bg-background px-4 py-3 shadow-overlay lg:left-72"
+        >
+          <p className="text-sm text-muted-foreground">
+            {form.changedCount === 1 ? "1 unsaved change" : `${form.changedCount} unsaved changes`}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={form.discard} disabled={form.isSaving}>
+              Discard
             </Button>
-          </PageTitleHeader>
+            <Button onClick={form.save} disabled={form.isSaving}>
+              {form.isSaving ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
+        </div>
+      )}
 
-          <CardBody>
-            {hasChanges && (
-              <Alert status="info" colorScheme="brand" mb={4} rounded="md">
-                <AlertIcon />
-                You have unsaved changes
-              </Alert>
-            )}
-
-            <Tabs
-              defaultIndex={tabs.findIndex((tab) => tab.slug === activeTab)}
-              onChange={(index) => {
-                setActiveTab(tabs[index].slug);
-              }}
-            >
-              <TabList overflowX="auto" className="no-scrollbar" pb={1} gap={3}>
-                {tabs.map((tab) => (
-                  <Tab key={tab.slug} onClick={() => setActiveTab(tab.slug)}>
-                    {tab.title}
-                  </Tab>
-                ))}
-              </TabList>
-
-              <TabPanels>
-                <TabPanel px={2}>
-                  <GeneralPanel
-                    settings={settings}
-                    handleInputChange={handleInputChange}
-                    handleToggle={handleToggle}
-                    openMediaModal={openMediaModal}
-                  />
-                </TabPanel>
-                <TabPanel>
-                  <AnalyticsPanel
-                    settings={settings}
-                    handleInputChange={handleInputChange}
-                    handleToggle={handleToggle}
-                  />
-                </TabPanel>
-                <TabPanel>
-                  <MonitoringPanel
-                    settings={settings}
-                    handleInputChange={handleInputChange}
-                    handleToggle={handleToggle}
-                  />
-                </TabPanel>
-                <TabPanel>
-                  <MediaPanel
-                    settings={settings}
-                    handleInputChange={handleInputChange}
-                  />
-                </TabPanel>
-                <TabPanel>
-                  <EmailPanel
-                    settings={settings}
-                    handleInputChange={handleInputChange}
-                  />
-                </TabPanel>
-                <TabPanel>
-                  <AdvancedPanel
-                    settings={settings}
-                    handleInputChange={handleInputChange}
-                  />
-                </TabPanel>
-              </TabPanels>
-            </Tabs>
-          </CardBody>
-        </Card>
-      </Container>
       <MediaModal
-        isOpen={isOpen}
-        onClose={onClose}
+        isOpen={pickingFor !== null}
+        onClose={() => setPickingFor(null)}
         multiple={false}
         maxSelection={1}
         onSelect={(media) => {
-          if (!Array.isArray(media)) handleMediaSelect(media.url);
+          if (pickingFor && !Array.isArray(media)) form.setValue(pickingFor, media.url);
+          setPickingFor(null);
         }}
       />
-    </Box>
+    </div>
+  );
+}
+
+function GeneralSection({ form, onPick }: { form: SettingsForm; onPick: (field: ImageField) => void }) {
+  return (
+    <>
+      <TextSetting form={form} name="siteName" label="Site name" placeholder="My blog" />
+      <TextareaSetting
+        form={form}
+        name="siteDescription"
+        label="Description"
+        description="Shown on the home page, in search results and when links are shared."
+      />
+      <ImageSetting
+        form={form}
+        name="siteLogo"
+        label="Logo"
+        description="Wide logos work best, around 650 × 250. Without one, the site name is shown."
+        onPick={() => onPick("siteLogo")}
+      />
+      <ToggleSetting
+        form={form}
+        name="showSiteNameWithLogo"
+        label="Show name beside the logo"
+        description="Useful when the logo is only an icon."
+      />
+      <ImageSetting
+        form={form}
+        name="siteFavicon"
+        label="Favicon"
+        description="Square image shown in browser tabs."
+        onPick={() => onPick("siteFavicon")}
+      />
+      <ImageSetting
+        form={form}
+        name="siteOpengraph"
+        label="Sharing image"
+        description="Default preview image for shared links, 1200 × 630. Without one, an image is generated."
+        onPick={() => onPick("siteOpengraph")}
+      />
+    </>
+  );
+}
+
+const socialFields = [
+  { name: "socialX", label: "X", placeholder: "https://x.com/yourname" },
+  { name: "socialLinkedin", label: "LinkedIn", placeholder: "https://www.linkedin.com/in/yourname" },
+  { name: "socialFacebook", label: "Facebook", placeholder: "https://facebook.com/yourpage" },
+  { name: "socialInstagram", label: "Instagram", placeholder: "https://instagram.com/yourname" },
+  { name: "socialYoutube", label: "YouTube", placeholder: "https://youtube.com/@yourchannel" },
+  { name: "socialGithub", label: "GitHub", placeholder: "https://github.com/yourname" },
+];
+
+function SocialSection({ form }: { form: SettingsForm }) {
+  return (
+    <>
+      <p className="mb-6 text-sm text-muted-foreground">
+        Profiles linked in the site footer. Leave a field empty to hide it.
+      </p>
+      {socialFields.map((field) => (
+        <TextSetting key={field.name} form={form} type="url" {...field} />
+      ))}
+    </>
+  );
+}
+
+function TutorialsSection({ form }: { form: SettingsForm }) {
+  return (
+    <>
+      <ToggleSetting
+        form={form}
+        name="tutorialVideos"
+        label="Tutorials page"
+        description="Turn off to hide the page and its links."
+      />
+      <SettingRow label="Videos" description="Shown in this order on the tutorials page.">
+        <TutorialsEditor form={form} />
+      </SettingRow>
+    </>
+  );
+}
+
+function EmailSection({ form }: { form: SettingsForm }) {
+  return (
+    <>
+      <SecretSetting
+        form={form}
+        name="resendApiKey"
+        label="Resend API key"
+        description="Used to send verification emails and newsletters."
+        placeholder="re_…"
+      />
+      <TextSetting
+        form={form}
+        name="emailFrom"
+        type="email"
+        label="Send from"
+        description="Address emails come from. Its domain must be verified in Resend."
+        placeholder="hello@example.com"
+      />
+      <TextSetting form={form} name="emailFromName" label="Sender name" placeholder="My blog" />
+      <TextSetting
+        form={form}
+        name="newsletterEmailFrom"
+        type="email"
+        label="Newsletter address"
+        description="Optional. Newsletters use this address instead of the one above."
+        placeholder="newsletter@example.com"
+      />
+    </>
+  );
+}
+
+function AnalyticsSection({ form }: { form: SettingsForm }) {
+  return (
+    <>
+      <ToggleSetting
+        form={form}
+        name="localPostAnalytics"
+        label="Built-in view counts"
+        description="Count article views in your own database for the dashboard overview."
+      />
+      <ToggledTextSetting
+        form={form}
+        name="gaId"
+        label="Google Analytics"
+        description="GA4 measurement ID."
+        placeholder="G-XXXXXXXXXX"
+      />
+      <ToggledTextSetting
+        form={form}
+        name="gtmId"
+        label="Google Tag Manager"
+        description="Container ID."
+        placeholder="GTM-XXXXXXX"
+      />
+      <SecretSetting form={form} name="mixpanelToken" label="Mixpanel token" placeholder="Project token" />
+      <ToggleSetting form={form} name="mixpanelToken" label="Use Mixpanel" />
+    </>
   );
 }

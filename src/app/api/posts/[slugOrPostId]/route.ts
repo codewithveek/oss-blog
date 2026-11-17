@@ -89,8 +89,8 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ slugOrPos
             or(eq(posts.slug, slugOrPostId), eq(posts.post_id, slugOrPostId))
           );
         const post = await getPostForEditing(slugOrPostId);
-        revalidateTag("getPostWithCache", "max");
-        revalidateTag("getPlainPostWithCache", "max");
+        revalidateTag("getPostWithCache", { expire: 0 });
+        revalidateTag("getPlainPostWithCache", { expire: 0 });
 
         return NextResponse.json(
           {
@@ -137,8 +137,8 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ slugOr
           .where(
             or(eq(posts.slug, slugOrPostId), eq(posts.post_id, slugOrPostId))
           );
-        revalidateTag("getPostWithCache", "max");
-        revalidateTag("getPlainPostWithCache", "max");
+        revalidateTag("getPostWithCache", { expire: 0 });
+        revalidateTag("getPlainPostWithCache", { expire: 0 });
         return NextResponse.json(
           {
             message: "Post deleted successfully",

@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
           .insert(categories)
           .values({ name, slug })
           .onDuplicateKeyUpdate({ set: { name: sql`name`, slug: sql`slug` } });
-        revalidateTag("queryCategoriesWithFilters", "max");
+        revalidateTag("queryCategoriesWithFilters", { expire: 0 });
 
         return NextResponse.json(
           { data: newCategory, message: "Category created successfully" },

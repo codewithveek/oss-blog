@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
           .insert(tags)
           .values({ name, slug })
           .onDuplicateKeyUpdate({ set: { name: sql`name`, slug: sql`slug` } });
-        revalidateTag("queryTagsWithFilters", "max");
+        revalidateTag("queryTagsWithFilters", { expire: 0 });
 
         return NextResponse.json(
           { data: newCategory, message: "Tag created successfully" },

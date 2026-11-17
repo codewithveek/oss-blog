@@ -20,22 +20,17 @@ import {
 import { useAuth } from "@/src/hooks/useAuth";
 import { useCategories } from "@/src/hooks/useCategories";
 import { useScrolled } from "@/src/hooks/use-scrolled";
+import { useSiteNavigation } from "@/src/hooks/use-site-navigation";
 import { cn } from "@/src/lib/utils";
 import { Container } from "./container";
 import { SiteLogo } from "./site-logo";
 import { ThemeToggle } from "./theme-toggle";
 
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "Articles", href: "/articles" },
-  { label: "Tutorials", href: "/resources/tutorials" },
-  { label: "Newsletter", href: "/newsletter" },
-];
-
 const navLinkClass =
   "rounded-md px-3 py-2 text-base font-semibold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-foreground";
 
 export function SiteHeader() {
+  const navLinks = useSiteNavigation();
   const pathname = usePathname();
   const { user, isLoading } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);

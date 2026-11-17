@@ -7,25 +7,32 @@ import { isSecretKey } from "@/src/utils";
 import { encryptKey } from "../../encryption";
 import { DEFAULT_SETTINGS, PUBLIC_SETTING_KEYS } from "./config";
 
-/** All settings, secrets included (encrypted). Server-side use only. */
-export const getSettings = unstable_cache(
+/**
+ * Stored settings only. Defaults are applied outside the cache, so a new
+ * setting's default takes effect at once instead of after the cache expires.
+ */
+const getStoredSettings = unstable_cache(
   async () => {
-    const settings = await db.select().from(siteSettings);
-
-    const settingsObj = settings.reduce((acc, setting) => {
-      acc[setting.key] = {
-        value: setting.value || "",
-        enabled: setting.enabled as boolean,
-        encrypted: setting.encrypted as boolean,
-      };
-      return acc;
-    }, {} as SiteSettings);
-
-    return { ...DEFAULT_SETTINGS, ...settingsObj };
+    const rows = await db.select().from(siteSettings);
+    return Object.fromEntries(
+      rows.map((setting) => [
+        setting.key,
+        {
+          value: setting.value || "",
+          enabled: Boolean(setting.enabled),
+          encrypted: Boolean(setting.encrypted),
+        } satisfies SettingEntry,
+      ])
+    );
   },
-  ["getSettings"],
+  ["getStoredSettings"],
   { tags: ["getSettings"] }
 );
+
+/** All settings, secrets included (encrypted). Server-side use only. */
+export async function getSettings(): Promise<SiteSettings> {
+  return { ...DEFAULT_SETTINGS, ...(await getStoredSettings()) };
+}
 
 /**
  * The settings any visitor may see (PUBLIC_SETTING_KEYS). This is what pages

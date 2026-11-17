@@ -50,7 +50,7 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
           );
         }
         await db.update(tags).set(body).where(eq(tags.id, id));
-        revalidateTag("queryTagsWithFilters", "max");
+        revalidateTag("queryTagsWithFilters", { expire: 0 });
 
         return NextResponse.json({
           data: {},
@@ -82,7 +82,7 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
         }
 
         await db.delete(tags).where(eq(tags.id, id));
-        revalidateTag("queryTagsWithFilters", "max");
+        revalidateTag("queryTagsWithFilters", { expire: 0 });
         return NextResponse.json({
           message: "Tag deleted successfully",
         });

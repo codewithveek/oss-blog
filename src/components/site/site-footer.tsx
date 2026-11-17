@@ -2,17 +2,11 @@
 import Link from "next/link";
 import { useSiteConfig } from "@/src/context/SiteConfig";
 import { useCategories } from "@/src/hooks/useCategories";
+import { useSiteNavigation } from "@/src/hooks/use-site-navigation";
 import { getSocialLinks } from "@/src/lib/content/social";
 import { Container } from "./container";
 import { NewsletterForm } from "./newsletter-form";
 import { SiteLogo } from "./site-logo";
-
-const exploreLinks = [
-  { label: "Articles", href: "/articles" },
-  { label: "Tutorials", href: "/resources/tutorials" },
-  { label: "Newsletter", href: "/newsletter" },
-  { label: "Search", href: "/search" },
-];
 
 const companyLinks = [
   { label: "Contact", href: "/contact" },
@@ -23,6 +17,11 @@ const linkClass =
   "rounded-sm text-sm font-semibold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function SiteFooter() {
+  // Same sections as the header (minus Home), plus search.
+  const exploreLinks = [
+    ...useSiteNavigation().filter((link) => link.href !== "/"),
+    { label: "Search", href: "/search" },
+  ];
   const settings = useSiteConfig();
   const siteName = settings?.siteName?.value || "Penstack";
   const email = settings?.emailFrom?.value;

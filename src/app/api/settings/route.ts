@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
       }
       await updateSettings(data);
       revalidatePath("/", "layout");
-      revalidateTag("getSettings", "max");
+      revalidateTag("getSettings", { expire: 0 });
       return NextResponse.json({ success: true });
     } catch (error) {
       console.error("Failed to save settings:", error);

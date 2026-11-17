@@ -1,154 +1,49 @@
-import {
-  DASH_NAV_PERMISSIONS,
-  NavItemWithoutPermission,
-  TPermissions,
-} from "@/src/types";
-import {
-  LuHouse,
-  LuFileSpreadsheet,
-  LuFileImage,
-  LuUsers,
-  LuCombine,
-  LuMessageSquare,
-  LuMail,
-  LuSettings,
-} from "react-icons/lu";
+import type { TPermissions } from "@/src/types";
 
-const iconMap = {
-  LuHouse,
-  LuFileSpreadsheet,
-  LuFileImage,
-  LuUsers,
-  LuCombine,
-  LuMessageSquare,
-  LuMail,
-  LuSettings,
-};
-export const processedNavLinksWithIcons = (
-  navLinks: NavItemWithoutPermission[]
-) =>
-  navLinks.map((link) => ({
-    ...link,
-    icon: iconMap[link.iconName as keyof typeof iconMap],
-    children: link.children
-      ? link.children.map((child) => ({
-          ...child,
-          icon: child.iconName
-            ? iconMap[child.iconName as keyof typeof iconMap]
-            : undefined,
-        }))
-      : undefined,
-  }));
-const routePermissions = {
-  "/dashboard/overview": DASH_NAV_PERMISSIONS.VIEW_DASHBOARD,
-  "/dashboard/posts": DASH_NAV_PERMISSIONS.VIEW_POSTS,
-  "/dashboard/posts/new": DASH_NAV_PERMISSIONS.CREATE_POST,
-  "/dashboard/users": DASH_NAV_PERMISSIONS.VIEW_USERS,
-  "/dashboard/media": DASH_NAV_PERMISSIONS.VIEW_MEDIA,
-  "/dashboard/settings": DASH_NAV_PERMISSIONS.VIEW_SETTINGS,
-  "/dashboard/comments": DASH_NAV_PERMISSIONS.VIEW_COMMENTS,
-  "/dashboard/newletters": DASH_NAV_PERMISSIONS.VIEW_NEWSLETTERS,
-  "/dashboard/taxonomies": DASH_NAV_PERMISSIONS.VIEW_DASHBOARD,
-} as const;
+/** Icon names map to lucide icons in the sidebar (components stay client-side). */
+export type DashboardIcon =
+  | "overview"
+  | "posts"
+  | "taxonomies"
+  | "users"
+  | "media"
+  | "comments"
+  | "newsletter"
+  | "settings";
 
-export const dashboardNavLinks2: NavItemWithoutPermission[] = [
-  {
-    iconName: "LuHouse",
-    label: "Overview",
-    href: "/dashboard/overview",
-  },
-  {
-    iconName: "LuFileSpreadsheet",
-    label: "Posts",
-    href: "/dashboard/posts",
-    children: [
-      {
-        label: "All Posts",
-        href: "/dashboard/posts",
-      },
-      {
-        label: "New Post",
-        href: "/dashboard/posts/new",
-      },
-    ],
-  },
-  {
-    label: "Taxonomies",
-    href: "/dashboard/taxonomies",
-    iconName: "LuCombine",
-  },
-  {
-    iconName: "LuUsers",
-    label: "Users",
-    href: "/dashboard/users",
-  },
-  {
-    iconName: "LuFileImage",
-    label: "Media",
-    href: "/dashboard/media",
-  },
-  {
-    iconName: "LuMessageSquare",
-    label: "Comments",
-    href: "/dashboard/comments",
-  },
-  {
-    iconName: "LuMail",
-    label: "Newsletter",
-    href: "/dashboard/newsletter",
-  },
-  {
-    iconName: "LuSettings",
-    label: "Settings",
-    href: "/dashboard/settings",
-  },
+export interface DashboardNavItem {
+  label: string;
+  href: string;
+  icon: DashboardIcon;
+  /** Required to see the link; omitted means any dashboard user. */
+  permission?: TPermissions;
+}
+
+const NAV_ITEMS: readonly DashboardNavItem[] = [
+  { label: "Overview", href: "/dashboard/overview", icon: "overview", permission: "analytics:view" },
+  { label: "Posts", href: "/dashboard/posts", icon: "posts", permission: "posts:view" },
+  { label: "Taxonomies", href: "/dashboard/taxonomies", icon: "taxonomies", permission: "categories:read" },
+  { label: "Media", href: "/dashboard/media", icon: "media", permission: "media:read" },
+  { label: "Comments", href: "/dashboard/comments", icon: "comments", permission: "comments:moderate" },
+  { label: "Newsletter", href: "/dashboard/newsletter", icon: "newsletter", permission: "newsletters:read" },
+  { label: "Users", href: "/dashboard/users", icon: "users", permission: "users:read" },
+  { label: "Settings", href: "/dashboard/settings", icon: "settings", permission: "settings:read" },
 ];
-export const getRoutePermission = (route: string) => {
-  return routePermissions[route as keyof typeof routePermissions];
-};
-export const useDashboardNavigation = (userPermissions: TPermissions[]) => {
-  const filterNavLinks = (
-    links: NavItemWithoutPermission[]
-  ): NavItemWithoutPermission[] => {
-    return links.filter((link) => {
-      const permission = getRoutePermission(link.href);
 
-      const hasPermission =
-        !permission || userPermissions?.includes(permission);
+/**
+ * Sidebar links the user may see. Returns new objects: the shared list is
+ * never modified (the old version filtered it in place, so one user's view
+ * could leak into everyone else's on the same server).
+ */
+export function getDashboardNavigation(permissions: readonly TPermissions[] = []) {
+  return NAV_ITEMS.filter((item) => !item.permission || permissions.includes(item.permission)).map(
+    (item) => ({ ...item })
+  );
+}
 
-      if (link.children) {
-        link.children = filterNavLinks(link.children);
-        console.log({
-          child: link?.children,
-        });
-        return link?.children?.length > 0 || hasPermission;
-      }
-
-      return hasPermission;
-    });
-  };
-
-  return filterNavLinks(dashboardNavLinks2);
-};
-export const getDashboardNavigation = (userPermissions: TPermissions[]) => {
-  const filterNavLinks = (
-    links: NavItemWithoutPermission[]
-  ): NavItemWithoutPermission[] => {
-    return links.filter((link) => {
-      const permission = getRoutePermission(link.href);
-
-      const hasPermission =
-        !permission || userPermissions?.includes(permission);
-
-      if (link.children) {
-        link.children = filterNavLinks(link.children);
-
-        return link?.children?.length > 0 || hasPermission;
-      }
-
-      return hasPermission;
-    });
-  };
-
-  return filterNavLinks(dashboardNavLinks2);
-};
+/** Permission needed for a dashboard path, matched by the longest prefix. */
+export function getRoutePermission(pathname: string) {
+  return [...NAV_ITEMS]
+    .sort((a, b) => b.href.length - a.href.length)
+    .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))?.permission;
+}

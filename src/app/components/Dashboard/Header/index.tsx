@@ -1,53 +1,16 @@
 "use client";
-import { useAuth } from "@/src/hooks/useAuth";
-import {
-  Avatar,
-  Button,
-  Flex,
-  HStack,
-  Menu,
-  MenuButton,
-  MenuItem,
-  MenuList,
-  useColorModeValue,
-} from "@chakra-ui/react";
-import { signOut } from "next-auth/react";
-import { ReactNode } from "react";
-import { LuChevronDown, LuLogOut } from "react-icons/lu";
-import { UserMenu } from "./UserMenu";
+import type { ReactNode } from "react";
 
-export default function DashHeader({
-  children,
-  isMinimized = false,
-  showUserAvatar = false,
-  ...rest
-}: {
-  children?: ReactNode;
-  isMinimized?: boolean;
-  showUserAvatar?: boolean;
-  [key: string]: any;
-}) {
-  const bg = useColorModeValue("white", "gray.900");
+/**
+ * Former dashboard top bar. The account menu now lives in the sidebar, so
+ * this only renders content a page passes in (e.g. editor actions) until
+ * those pages are migrated.
+ */
+export default function DashHeader({ children }: { children?: ReactNode; [key: string]: unknown }) {
+  if (!children) return null;
   return (
-    <Flex
-      px={{ base: 4, md: 5 }}
-      py={2}
-      minH="12"
-      maxH={"var(--dash-header-h)"}
-      flexShrink={0}
-      pos={"sticky"}
-      top={0}
-      zIndex={10}
-      alignItems="center"
-      bg={bg}
-      borderBottomWidth="1px"
-      borderBottomColor={useColorModeValue("gray.200", "gray.700")}
-      justifyContent="space-between"
-      {...rest}
-    >
-      <HStack justify={"space-between"} w={"full"}>
-        {children ? children : <UserMenu />}
-      </HStack>
-    </Flex>
+    <div className="sticky top-0 z-10 -mx-4 -mt-6 mb-6 flex items-center justify-between gap-3 border-b bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8">
+      {children}
+    </div>
   );
 }

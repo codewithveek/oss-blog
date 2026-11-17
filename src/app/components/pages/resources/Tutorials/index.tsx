@@ -2,25 +2,25 @@ import PageWrapper from "../../../PageWrapper";
 import { YouTubeEmbed } from "@/src/components/content/youtube-embed";
 import { Container } from "@/src/components/site/container";
 import { PageHeader } from "@/src/components/site/page-header";
+import type { TutorialVideo } from "@/src/lib/content/tutorials";
 
-// TODO(owner): these videos are hard-coded from the original author's
-// channel. Replace them or make them configurable before launch.
-const tutorials = [
-  { title: "Getting Started with Next.js 13", videoId: "ZVnjOPwW4ZA" },
-  { title: "Chakra UI Fundamentals", videoId: "iXsM6NkEmFc" },
-  { title: "Next.js 13 Blog: From Zero to Production", videoId: "puIQhnjOfbc" },
-];
-
-export default function TutorialsPage() {
+/** Video tutorials, managed in Dashboard → Settings → Tutorials. */
+export default function TutorialsPage({ videos }: { videos: TutorialVideo[] }) {
   return (
     <PageWrapper>
       <Container className="py-12 lg:py-20">
         <PageHeader eyebrow="Resources" title="Video tutorials" />
-        <div className="mt-10 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tutorials.map((tutorial) => (
-            <YouTubeEmbed key={tutorial.videoId} videoId={tutorial.videoId} title={tutorial.title} />
-          ))}
-        </div>
+        {videos.length ? (
+          <div className="mt-10 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {videos.map((video) => (
+              <YouTubeEmbed key={video.videoId} videoId={video.videoId} title={video.title} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-10 rounded-lg border border-dashed py-16 text-center text-muted-foreground">
+            No tutorials yet. Check back soon.
+          </p>
+        )}
       </Container>
     </PageWrapper>
   );
