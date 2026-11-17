@@ -1,167 +1,58 @@
-"use client";
-import {
-  Box,
-  VStack,
-  Heading,
-  Text,
-  Flex,
-  FormControl,
-  Input,
-  Button,
-  useColorModeValue,
-  Stack,
-  Icon,
-  Container,
-  Badge,
-  Avatar,
-  HStack,
-  SimpleGrid,
-} from "@chakra-ui/react";
-import { useState } from "react";
-import { LuSend, LuCode, LuZap, LuBookOpen, LuQuote } from "react-icons/lu";
-import { useMutation } from "@tanstack/react-query";
-import axios from "axios";
-import isEmpty from "just-is-empty";
-import { Newsletter } from "../../NewsLetter";
+import { BellIcon, MailCheckIcon, UndoIcon } from "lucide-react";
+import { Container } from "@/src/components/site/container";
+import { NewsletterForm } from "@/src/components/site/newsletter-form";
+import { PostGrid } from "@/src/components/site/post-card";
+import type { PostSelect } from "@/src/types";
 
-const testimonials = [
-  {
-    name: "Sarah Chen",
-    role: "Senior Developer at Google",
-    avatar: "/api/placeholder/40/40",
-    content:
-      "This newsletter helped me stay ahead of React trends. The weekly deep dives are gold!",
-  },
-  {
-    name: "Mike Peterson",
-    role: "Tech Lead at Microsoft",
-    avatar: "/api/placeholder/40/40",
-    content:
-      "Best tech newsletter I've subscribed to. Clear, concise, and always relevant.",
-  },
-  {
-    name: "Emma Rodriguez",
-    role: "Fullstack Developer",
-    avatar: "/api/placeholder/40/40",
-    content:
-      "The performance tips alone have saved me countless hours of debugging.",
-  },
+const promises = [
+  { icon: BellIcon, text: "New articles as soon as they're published" },
+  { icon: MailCheckIcon, text: "Only what we publish. No ads, no sharing your email" },
+  { icon: UndoIcon, text: "Unsubscribe from any email in one click" },
 ];
 
-const Feature = ({
-  icon,
-  title,
+/**
+ * Newsletter signup. Shows the blog's own name and description and its
+ * latest articles; no invented testimonials or subscriber counts.
+ */
+export function NewsletterPage({
+  siteName,
+  description,
+  recentPosts,
 }: {
-  icon: React.ElementType;
-  title: string;
-}) => (
-  <Stack direction="row" align="center" spacing={2}>
-    <Icon as={icon} color="brand.500" boxSize={5} />
-    <Text fontSize="sm" color={useColorModeValue("gray.600", "gray.300")}>
-      {title}
-    </Text>
-  </Stack>
-);
-
-const Testimonial = ({
-  content,
-  name,
-  role,
-  avatar,
-}: {
-  content: string;
-  name: string;
-  role: string;
-  avatar: string;
-}) => (
-  <Stack
-    bg={useColorModeValue("white", "gray.800")}
-    p={6}
-    rounded="xl"
-    border="1px"
-    borderColor={useColorModeValue("gray.100", "gray.700")}
-    spacing={3}
-    _hover={{ transform: "translateY(-4px)", shadow: "lg" }}
-    transition="all 0.3s"
-  >
-    <Icon as={LuQuote} color="brand.500" boxSize={6} />
-    <Text fontSize="sm" color={useColorModeValue("gray.600", "gray.300")}>
-      &apos;{content}&apos;
-    </Text>
-    <HStack spacing={3}>
-      <Avatar src={avatar} size="sm" name={name} />
-      <Box>
-        <Text fontWeight="bold" fontSize="sm">
-          {name}
-        </Text>
-        <Text fontSize="xs" color={useColorModeValue("gray.600", "gray.400")}>
-          {role}
-        </Text>
-      </Box>
-    </HStack>
-  </Stack>
-);
-
-export const NewsletterPage = ({ title }: { title?: string }) => {
-
-  const bgColor = useColorModeValue("gray.50", "gray.900");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const textColor = useColorModeValue("gray.600", "gray.300");
-
+  siteName: string;
+  description?: string | null;
+  recentPosts: PostSelect[];
+}) {
   return (
-    <Container maxW="5xl" py={12}>
-      <Box
-        borderRadius="2xl"
-        overflow="hidden"
-        bg={bgColor}
-        border="1px"
-        borderColor={borderColor}
-        p={8}
-      >
-        <VStack spacing={8} align="center" textAlign="center">
-          <Badge colorScheme="brand" fontSize="sm" px={3} py={1} rounded="full">
-            Join 10,000+ Developers
-          </Badge>
+    <Container className="py-12 lg:py-20">
+      <section className="mx-auto max-w-2xl text-center">
+        <p className="text-sm font-semibold text-brand lg:text-base">Newsletter</p>
+        <h1 className="mt-3 font-heading text-3xl leading-tight font-semibold text-balance text-foreground sm:text-4xl lg:text-5xl">
+          Get {siteName} in your inbox
+        </h1>
+        <p className="mt-4 text-lg text-pretty text-muted-foreground lg:text-xl">
+          {description || "New articles delivered by email, as soon as they're out."}
+        </p>
+        <NewsletterForm className="mx-auto mt-8 max-w-md [&>div]:justify-center" />
+        <ul className="mx-auto mt-8 grid max-w-md gap-3 text-left text-sm text-muted-foreground">
+          {promises.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-center gap-3">
+              <Icon aria-hidden className="size-5 shrink-0 text-brand" />
+              {text}
+            </li>
+          ))}
+        </ul>
+      </section>
 
-          <Heading size="lg" color={useColorModeValue("gray.900", "white")}>
-            {title || "Level Up Your Dev Game"}
-          </Heading>
-
-          <Text color={textColor} maxW="2xl">
-            Get weekly insights on latest tech trends, coding best practices,
-            and career growth opportunities. No spam, just pure value delivered
-            to your inbox.
-          </Text>
-
-          <Stack
-            direction={{ base: "column", md: "row" }}
-            spacing={8}
-            justify="center"
-            w="full"
-            maxW="2xl"
-            py={4}
-          >
-            <Feature icon={LuCode} title="Latest Tech Deep Dives" />
-            <Feature icon={LuZap} title="Performance Tips" />
-            <Feature icon={LuBookOpen} title="Tutorial Collections" />
-          </Stack>
-
-          <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4} w="full">
-            {testimonials.map((testimonial, idx) => (
-              <Testimonial key={idx} {...testimonial} />
-            ))}
-          </SimpleGrid>
-
-          <HStack w={"full"} mx={"auto"} justify={"center"} pt={4}>
-            <Newsletter isDark={false} />
-          </HStack>
-
-          <Text fontSize="sm" color={textColor}>
-            Join developers from Google, Microsoft, Amazon, and other top
-            companies.
-          </Text>
-        </VStack>
-      </Box>
+      {recentPosts.length > 0 && (
+        <section aria-labelledby="recent-heading" className="mt-20 border-t pt-12">
+          <h2 id="recent-heading" className="font-heading text-2xl font-semibold text-foreground">
+            What you&apos;ll get
+          </h2>
+          <p className="mt-2 text-muted-foreground">Our most recent articles.</p>
+          <PostGrid posts={recentPosts} className="mt-8" />
+        </section>
+      )}
     </Container>
   );
-};
+}

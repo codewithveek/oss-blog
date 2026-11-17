@@ -1,84 +1,28 @@
-import { db } from "@/src/db";
-import { posts, users } from "@/src/db/schemas";
-import { PostSelect } from "@/src/types";
-import { getServerSearchParams } from "@/src/utils";
-import { desc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
+import { getPublicAuthor } from "@/src/lib/queries/authors";
+import { getPosts } from "@/src/lib/queries/posts";
 
+/**
+ * An author's published, public posts. Status can't be chosen here: drafts
+ * and private posts are only listed in the dashboard.
+ */
 export async function GET(req: NextRequest, props: { params: Promise<{ username: string }> }) {
-  const params = await props.params;
-  const searchParams = getServerSearchParams<{
-    status: "draft" | "deleted" | "published" | "all";
-    limit: number;
-    page: number;
-  }>(req);
-  const { username } = params;
+  const { username } = await props.params;
+  const page = Math.max(Number(req.nextUrl.searchParams.get("page")) || 1, 1);
+  const limit = Math.min(Math.max(Number(req.nextUrl.searchParams.get("limit")) || 12, 1), 50);
+
   try {
-    const { status = "published", limit = 10, page = 1 } = searchParams;
-    if (!username)
-      return NextResponse.json(
-        {
-          data: null,
-          message: "No 'username' provided",
-        },
-        { status: 400 }
-      );
-
-    const user = await db.query.users.findFirst({
-      where: eq(users.username, username.toLowerCase()),
-    });
-    if (!user)
-      return NextResponse.json(
-        {
-          data: null,
-          message: "User not found",
-        },
-        { status: 404 }
-      );
-
-    const offset = limit * (page - 1);
-    const _posts = await db.query.posts.findMany({
-      where:
-        status === "all"
-          ? eq(posts.author_id, user?.auth_id as string)
-          : eq(posts.status, status),
-      offset: offset,
-      limit: limit,
-      orderBy: [desc(posts.updated_at), desc(posts?.published_at)],
-      with: {
-        featured_image: {
-          columns: {
-            url: true,
-            caption: true,
-            alt_text: true,
-          },
-        },
-        category: {
-          columns: {
-            name: true,
-            slug: true,
-            id: true,
-          },
-        },
-        author: {
-          columns: {
-            name: true,
-            avatar: true,
-            username: true,
-          },
-        },
-      },
-    });
-
-    return NextResponse.json({
-      data: _posts,
-      message: "All posts fetched successfully",
-    });
-  } catch (error: any) {
-    return NextResponse.json({
-      error: error?.message,
-      data: null,
-      message: "Something went wrong... could not fetch posts",
-    });
+    const author = username ? await getPublicAuthor(username) : null;
+    if (!author) {
+      return NextResponse.json({ data: null, message: "Author not found" }, { status: 404 });
+    }
+    const result = await getPosts({ authorId: author.auth_id as string, page, limit });
+    return NextResponse.json({ ...result, message: "Posts fetched successfully" });
+  } catch (error) {
+    console.error("Author posts failed:", error);
+    return NextResponse.json(
+      { data: null, message: "Could not fetch posts" },
+      { status: 500 }
+    );
   }
 }

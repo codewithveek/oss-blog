@@ -60,3 +60,15 @@ test('inline content extraction finds the first link and handles an empty draft'
   assert.equal(result.linkMark, link);
   assert.equal(utils.extractContentAndLinkMark([]).text, null);
 });
+
+test('pagination shows first, last, neighbours and gaps', () => {
+  const { getPageItems } = loadModule('src/lib/pagination.ts');
+  // Arrays from the module sandbox have another prototype; compare values.
+  const pages = (...args) => JSON.parse(JSON.stringify(getPageItems(...args)));
+  assert.deepEqual(pages(1, 1), [1]);
+  assert.deepEqual(pages(1, 0), []);
+  assert.deepEqual(pages(1, 3), [1, 2, 3]);
+  assert.deepEqual(pages(6, 10), [1, 'gap', 5, 6, 7, 'gap', 10]);
+  assert.deepEqual(pages(3, 10), [1, 2, 3, 4, 'gap', 10]);
+  assert.deepEqual(pages(99, 5), [1, 'gap', 4, 5]);
+});

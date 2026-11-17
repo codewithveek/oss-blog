@@ -1,67 +1,15 @@
-import { Spinner, Text, VStack, Center } from "@chakra-ui/react";
+import { Spinner } from "@/src/components/ui/spinner";
 
-export function LoaderSvg() {
-  return (
-    <svg className="loader-pl" width="240" height="240" viewBox="0 0 240 240">
-      <circle
-        className="loader-pl__ring loader-pl__ring--a"
-        cx="120"
-        cy="120"
-        r="105"
-        fill="none"
-        stroke="#000"
-        strokeWidth="20"
-        strokeDasharray="0 660"
-        strokeDashoffset="-330"
-        strokeLinecap="round"
-      ></circle>
-      <circle
-        className="loader-pl__ring loader-pl__ring--b"
-        cx="120"
-        cy="120"
-        r="35"
-        fill="none"
-        stroke="#000"
-        strokeWidth="20"
-        strokeDasharray="0 220"
-        strokeDashoffset="-110"
-        strokeLinecap="round"
-      ></circle>
-      <circle
-        className="loader-pl__ring loader-pl__ring--c"
-        cx="85"
-        cy="120"
-        r="70"
-        fill="none"
-        stroke="#000"
-        strokeWidth="20"
-        strokeDasharray="0 440"
-        strokeLinecap="round"
-      ></circle>
-      <circle
-        className="loader-pl__ring loader-pl__ring--d"
-        cx="155"
-        cy="120"
-        r="70"
-        fill="none"
-        stroke="#000"
-        strokeWidth="20"
-        strokeDasharray="0 440"
-        strokeLinecap="round"
-      ></circle>
-    </svg>
-  );
-}
 interface LoaderProps {
   loadingText?: string;
 }
+
+/** Centered spinner with optional text, for loading sections. */
 export default function Loader({ loadingText }: LoaderProps) {
   return (
-    <Center>
-      <VStack py={8}>
-        <Spinner />
-        {loadingText && <Text>{loadingText}...</Text>}
-      </VStack>
-    </Center>
+    <div role="status" className="flex flex-col items-center justify-center gap-3 py-8 text-muted-foreground">
+      <Spinner className="size-6" />
+      <span className={loadingText ? "text-sm" : "sr-only"}>{loadingText || "Loading"}…</span>
+    </div>
   );
 }

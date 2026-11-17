@@ -30,14 +30,22 @@ export async function GET(request: NextRequest) {
       blue: `rgba(3, 13, 33, 1) 0%, rgba(30, 64, 175, 0.8) 50%, rgba(0, 0, 0, 0.9) 100%`,
     };
 
-    const getRandomGradient = () => {
-      const keys = Object.keys(gradients);
-      const randomIndex = Math.floor(Math.random() * keys.length);
-      const randomKey = keys[randomIndex];
-      return gradients[randomKey as keyof typeof gradients];
+    // Same title, same colours: the image is stable and cacheable.
+    const pickGradient = () => {
+      const keys = Object.keys(gradients) as (keyof typeof gradients)[];
+      let hash = 0;
+      for (const character of title) hash = (hash * 31 + character.charCodeAt(0)) | 0;
+      return gradients[keys[Math.abs(hash) % keys.length]];
     };
     const selectedGradient =
-      gradients[gradient as keyof typeof gradients] || getRandomGradient();
+      gradients[gradient as keyof typeof gradients] || pickGradient();
+
+    // Callers may ask for another size (e.g. 3:2 card covers) so the image
+    // isn't cropped; bounded to keep rendering cheap.
+    const clampSize = (value: string | null, fallback: number) =>
+      Math.min(Math.max(Number(value) || fallback, 200), 2000);
+    const width = clampSize(searchParams.get("w"), 1200);
+    const height = clampSize(searchParams.get("h"), 630);
     return new ImageResponse(
       (
         <div
@@ -203,8 +211,11 @@ export async function GET(request: NextRequest) {
         </div>
       ),
       {
-        width: 1200,
-        height: 630,
+        width,
+        height,
+        headers: {
+          "Cache-Control": "public, max-age=86400, s-maxage=604800, immutable",
+        },
       }
     );
   } catch (e: any) {

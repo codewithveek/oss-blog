@@ -1,50 +1,26 @@
-"use client";
-import { Box, SimpleGrid, Heading, Container, VStack } from "@chakra-ui/react";
-import { PenstackYouTubeEmbed } from "@/src/app/components/Renderers/YoutubeEmbedRenderer";
 import PageWrapper from "../../../PageWrapper";
+import { YouTubeEmbed } from "@/src/components/content/youtube-embed";
+import { Container } from "@/src/components/site/container";
+import { PageHeader } from "@/src/components/site/page-header";
 
+// TODO(owner): these videos are hard-coded from the original author's
+// channel. Replace them or make them configurable before launch.
 const tutorials = [
-  {
-    id: 1,
-    title: "Getting Started with Next.js 13",
-    videoId: "ZVnjOPwW4ZA",
-  },
-  {
-    id: 2,
-    title: "Chakra UI Fundamentals",
-    videoId: "iXsM6NkEmFc",
-  },
-  {
-    id: 3,
-    title: "Next.js 13 Blog: From Zero to Production",
-    videoId: "puIQhnjOfbc",
-  },
+  { title: "Getting Started with Next.js 13", videoId: "ZVnjOPwW4ZA" },
+  { title: "Chakra UI Fundamentals", videoId: "iXsM6NkEmFc" },
+  { title: "Next.js 13 Blog: From Zero to Production", videoId: "puIQhnjOfbc" },
 ];
+
 export default function TutorialsPage() {
   return (
     <PageWrapper>
-      <Container maxW="container.xl" py={8}>
-        <VStack spacing={8} align="stretch">
-          <Heading as="h1" size="2xl" textAlign="center" mb={8}>
-            Video Tutorials
-          </Heading>
-
-          <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={8}>
-            {tutorials.map((tutorial) => (
-              <Box key={tutorial.id}>
-                <PenstackYouTubeEmbed
-                  node={{
-                    attrs: {
-                      videoId: tutorial.videoId,
-                      title: tutorial.title,
-                    },
-                  }}
-                  isEditing={false}
-                />
-              </Box>
-            ))}
-          </SimpleGrid>
-        </VStack>
+      <Container className="py-12 lg:py-20">
+        <PageHeader eyebrow="Resources" title="Video tutorials" />
+        <div className="mt-10 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {tutorials.map((tutorial) => (
+            <YouTubeEmbed key={tutorial.videoId} videoId={tutorial.videoId} title={tutorial.title} />
+          ))}
+        </div>
       </Container>
     </PageWrapper>
   );

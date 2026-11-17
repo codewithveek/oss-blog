@@ -1,97 +1,74 @@
-"use client";
-
+import type { Metadata } from "next";
+import Link from "next/link";
 import PageWrapper from "@/src/app/components/PageWrapper";
-import { Link } from "@chakra-ui/next-js";
-import {
-  Box,
-  Container,
-  Heading,
-  Text,
-  UnorderedList,
-  ListItem,
-} from "@chakra-ui/react";
+import { Container } from "@/src/components/site/container";
+import { PageHeader } from "@/src/components/site/page-header";
+
+export const metadata: Metadata = { title: "Privacy policy" };
 
 export default function PrivacyPolicy() {
   return (
     <PageWrapper>
-      <Container maxW="container.lg" py={12}>
-        <Heading>Privacy Policy</Heading>
-        <Box>
-          <Heading as="h2" size="lg" mb={4}>
-            Introduction
-          </Heading>
-          <Text mb={6}>
-            This Privacy Policy explains how we collect, use, and protect your
-            personal information when you use our services.
-          </Text>
+      <Container className="max-w-3xl py-12 lg:py-20">
+        <PageHeader eyebrow="Legal" title="Privacy policy" />
+        <div className="prose-article mt-10">
+          <h2>Introduction</h2>
+          <p>
+            This Privacy Policy explains how we collect, use, and protect your personal information
+            when you use our services.
+          </p>
 
-          <Heading as="h2" size="lg" mb={4}>
-            Information We Collect
-          </Heading>
-          <Text mb={4}>
-            We collect information that you provide directly to us, including:
-          </Text>
-          <UnorderedList mb={6} spacing={2}>
-            <ListItem>Name and contact information</ListItem>
-            <ListItem>Account credentials</ListItem>
-            <ListItem>Payment information</ListItem>
-            <ListItem>Usage data and preferences</ListItem>
-          </UnorderedList>
+          <h2>Information we collect</h2>
+          <p>We collect information that you provide directly to us, including:</p>
+          <ul>
+            <li>Name and contact information</li>
+            <li>Account credentials</li>
+            <li>Payment information</li>
+            <li>Usage data and preferences</li>
+          </ul>
 
-          <Heading as="h2" size="lg" mb={4}>
-            How We Use Your Information
-          </Heading>
-          <Text mb={4}>We use the collected information to:</Text>
-          <UnorderedList mb={6} spacing={2}>
-            <ListItem>Provide and maintain our services</ListItem>
-            <ListItem>Process your transactions</ListItem>
-            <ListItem>Send you important updates and notifications</ListItem>
-            <ListItem>Improve our services and user experience</ListItem>
-          </UnorderedList>
+          <h2>How we use your information</h2>
+          <p>We use the collected information to:</p>
+          <ul>
+            <li>Provide and maintain our services</li>
+            <li>Process your transactions</li>
+            <li>Send you important updates and notifications</li>
+            <li>Improve our services and user experience</li>
+          </ul>
 
-          <Heading as="h2" size="lg" mb={4}>
-            Data Security
-          </Heading>
-          <Text mb={6}>
-            We implement appropriate security measures to protect your personal
-            information from unauthorized access, alteration, or disclosure.
-          </Text>
+          <h2>Data security</h2>
+          <p>
+            We implement appropriate security measures to protect your personal information from
+            unauthorized access, alteration, or disclosure.
+          </p>
 
-          <Heading as="h2" size="lg" mb={4}>
-            Third-Party Services
-          </Heading>
-          <Text mb={6}>
-            We may use third-party services that collect, monitor, and analyze
-            user data to improve our service quality.
-          </Text>
+          <h2>Third-party services</h2>
+          <p>
+            We may use third-party services that collect, monitor, and analyze user data to improve
+            our service quality.
+          </p>
 
-          <Heading as="h2" size="lg" mb={4}>
-            Your Rights
-          </Heading>
-          <Text mb={4}>You have the right to:</Text>
-          <UnorderedList mb={6} spacing={2}>
-            <ListItem>Access your personal data</ListItem>
-            <ListItem>Request corrections to your data</ListItem>
-            <ListItem>Request deletion of your data</ListItem>
-            <ListItem>Opt-out of marketing communications</ListItem>
-          </UnorderedList>
+          <h2>Your rights</h2>
+          <p>You have the right to:</p>
+          <ul>
+            <li>Access your personal data</li>
+            <li>Request corrections to your data</li>
+            <li>Request deletion of your data</li>
+            <li>Opt-out of marketing communications</li>
+          </ul>
 
-          <Heading as="h2" size="lg" mb={4}>
-            Updates to Privacy Policy
-          </Heading>
-          <Text mb={6}>
-            We may update this Privacy Policy from time to time. We will notify
-            you of any changes by posting the new Privacy Policy on this page.
-          </Text>
+          <h2>Updates to this policy</h2>
+          <p>
+            We may update this Privacy Policy from time to time. We will notify you of any changes by
+            posting the new Privacy Policy on this page.
+          </p>
 
-          <Heading as="h2" size="lg" mb={4}>
-            Contact Us
-          </Heading>
-          <Text>
+          <h2>Contact us</h2>
+          <p>
             If you have any questions about this Privacy Policy, please{" "}
-            <Link href={"/contact"}> contact us</Link>.
-          </Text>
-        </Box>
+            <Link href="/contact">contact us</Link>.
+          </p>
+        </div>
       </Container>
     </PageWrapper>
   );

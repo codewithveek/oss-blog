@@ -1,182 +1,141 @@
 "use client";
-
-import React, { useEffect, useRef, useState } from "react";
+import { LoaderCircleIcon, SearchIcon } from "lucide-react";
+import { Container } from "@/src/components/site/container";
+import { PageHeader } from "@/src/components/site/page-header";
+import { PostGrid } from "@/src/components/site/post-card";
+import { Pagination } from "@/src/components/pagination";
+import { Input } from "@/src/components/ui/input";
 import {
-  Box,
-  Container,
-  Heading,
-  Text,
-  VStack,
-  HStack,
-  Input,
-  InputGroup,
-  InputRightElement,
-  IconButton,
-  SimpleGrid,
   Select,
-  useColorModeValue,
-  Skeleton,
-  Spinner,
-} from "@chakra-ui/react";
-import { LuSearch } from "react-icons/lu";
-import { useSearchResults } from "@/src/hooks/usePostsSearch";
-import { useMemo } from "react";
-import debounce from "lodash/debounce";
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/src/components/ui/select";
 import { useCategories } from "@/src/hooks/useCategories";
-import {
-  parseAsInteger,
-  parseAsString,
-  parseAsStringLiteral,
-  useQueryStates,
-} from "nuqs";
-import { PostGrid as PostsCards } from "@/src/components/site/post-card";
+import { SEARCH_SORTS, usePostSearch } from "@/src/hooks/use-post-search";
 
-const SearchResults = () => {
-  const bgColor = useColorModeValue("white", "gray.800");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const textColor = useColorModeValue("gray.700", "gray.200");
-  const mutedColor = useColorModeValue("gray.600", "gray.400");
-  const { data: categories } = useCategories({});
-  const categoriesResults = categories?.results || [];
-  const sortByOptions = ["relevant", "recent", "popular"] as const;
-  const [queryParams, setQueryParam] = useQueryStates(
-    {
-      q: parseAsString.withDefault(""),
-      category: parseAsString.withDefault(""),
-      sortBy: parseAsStringLiteral(sortByOptions).withDefault("recent"),
-      page: parseAsInteger.withDefault(1),
-    },
-    { throttleMs: 200 }
-  );
-  const [searchInputValue, setSearchInputValue] = useState(queryParams.q || "");
-
-  const { data, isLoading } = useSearchResults({
-    queryParams,
-  });
-  const searchResults = data?.results || [];
-  const totalResult = data?.meta?.total;
-
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchInputValue(e.target.value);
-  };
-
-  const handleCategorySelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setQueryParam({ category: e.target.value, page: 1 });
-  };
-  const handleSortSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setQueryParam({ sortBy: e.target.value as (typeof sortByOptions)[number], page: 1 });
-  };
-  const debouncedSearchQuery = useMemo(
-    () => debounce((value: string) => {
-      if (value !== queryParams.q) setQueryParam({ q: value, page: 1 });
-    }, 1000),
-    [setQueryParam, queryParams.q]
-  );
-  useEffect(() => {
-    debouncedSearchQuery(searchInputValue);
-    return () => debouncedSearchQuery.cancel();
-  }, [debouncedSearchQuery, searchInputValue]);
-  return (
-    <Box minH="calc(100vh - 180px)">
-      <Container maxW="7xl" py={8}>
-
-        <VStack spacing={6} mb={8}>
-          <Heading size="lg" color={textColor}>
-            Search Our Blog Collection
-          </Heading>
-          <InputGroup size="lg" maxW="600px">
-            <Input
-              placeholder="Search articles..."
-              rounded={"xl"}
-              bg={bgColor}
-              borderColor={borderColor}
-              onChange={handleSearch}
-              value={searchInputValue || ""}
-              _hover={{
-                borderColor: useColorModeValue("brand.500", "brand.300"),
-              }}
-              _focus={{
-                ring: "none",
-                boxShadow: "0 0 0 2px var(--chakra-colors-brand-500)",
-              }}
-            />
-            <InputRightElement>
-              <IconButton
-                aria-label="Search"
-                icon={isLoading ? <Spinner size="sm" /> : <LuSearch />}
-                variant="ghost"
-              />
-            </InputRightElement>
-          </InputGroup>
-        </VStack>
-
-        <HStack spacing={4} mb={8} wrap="wrap" justify={"center"} mx="auto">
-          <HStack>
-            <Text as={"span"}>Category:</Text>
-            <Select
-              rounded={"md"}
-              maxW="200px"
-              bg={bgColor}
-              borderColor={borderColor}
-              onChange={handleCategorySelect}
-            >
-              <option value="">-</option>
-              {categoriesResults?.length > 0 &&
-                categoriesResults?.map((category) => (
-                  <option
-                    key={category?.id}
-                    value={category?.name}
-                    data-slug={category?.slug}
-                  >
-                    {category?.name}
-                  </option>
-                ))}
-            </Select>
-          </HStack>
-          <HStack>
-            <Text as={"span"} whiteSpace={"pre"}>
-              Sort by:
-            </Text>
-            <Select
-              onChange={handleSortSelect}
-              rounded={"md"}
-              maxW="200px"
-              bg={bgColor}
-              borderColor={borderColor}
-            >
-              <option value="">-</option>
-              <option value="relevant">Most Relevant</option>
-              <option value="recent">Most Recent</option>
-              <option value="popular">Most Popular</option>
-            </Select>
-          </HStack>
-        </HStack>
-
-        <Box>
-          {searchResults?.length > 0 && (
-            <Text color={mutedColor} mb={6}>
-              Showing {totalResult} results for{" "}
-              <Text as="span" fontWeight={500}>
-                &quot;{queryParams?.q}
-                &quot;
-              </Text>
-            </Text>
-          )}
-        </Box>
-
-        <PostsCards posts={searchResults} loading={isLoading} />
-
-        {!isLoading && !searchResults?.length && searchInputValue && (
-          <VStack>
-            <Text color={mutedColor} my={6}>
-              No results found for{" "}
-              <Text as="b">&quot;{queryParams?.q}&quot;</Text>
-            </Text>
-          </VStack>
-        )}
-      </Container>
-    </Box>
-  );
+const sortLabels: Record<(typeof SEARCH_SORTS)[number], string> = {
+  relevant: "Most relevant",
+  recent: "Newest",
+  popular: "Most read",
 };
 
-export default SearchResults;
+const ALL = "__all";
+
+export default function SearchResults() {
+  const search = usePostSearch();
+  const { data } = useCategories({ limit: 50, hasPostsOnly: true });
+  const categories = data?.results ?? [];
+
+  return (
+    <Container className="py-12 lg:py-20">
+      <PageHeader
+        eyebrow="Search"
+        title="Find an article"
+        description="Search titles and full text across everything we've published."
+        className="mx-auto text-center"
+      />
+
+      <form
+        role="search"
+        className="mx-auto mt-10 max-w-2xl"
+        onSubmit={(event) => event.preventDefault()}
+      >
+        <label htmlFor="search-input" className="sr-only">
+          Search articles
+        </label>
+        <div className="relative">
+          <SearchIcon
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-subtle-foreground"
+          />
+          <Input
+            id="search-input"
+            type="search"
+            autoFocus
+            placeholder="Search articles…"
+            value={search.input}
+            onChange={(event) => search.setInput(event.target.value)}
+            className="h-12 pr-12 pl-12 text-base"
+          />
+          {search.isSearching && (
+            <LoaderCircleIcon
+              aria-label="Searching"
+              className="absolute top-1/2 right-4 size-5 -translate-y-1/2 animate-spin text-subtle-foreground motion-reduce:animate-none"
+            />
+          )}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+          <Select
+            value={search.category || ALL}
+            onValueChange={(value) => search.setCategory(value === ALL ? "" : String(value))}
+          >
+            <SelectTrigger aria-label="Topic" className="min-w-40">
+              <SelectValue>
+                {(value: string) =>
+                  value === ALL ? "All topics" : categories.find((c) => c.name === value)?.name ?? value
+                }
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All topics</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category.slug} value={category.name}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={search.sortBy}
+            onValueChange={(value) => search.setSortBy(value as (typeof SEARCH_SORTS)[number])}
+          >
+            <SelectTrigger aria-label="Sort by" className="min-w-40">
+              <SelectValue>{(value: (typeof SEARCH_SORTS)[number]) => sortLabels[value]}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {SEARCH_SORTS.map((sort) => (
+                <SelectItem key={sort} value={sort}>
+                  {sortLabels[sort]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </form>
+
+      <section aria-live="polite" className="mt-12">
+        {!search.query ? (
+          <p className="text-center text-muted-foreground">
+            Start typing to search. Try a topic, a phrase or a tool name.
+          </p>
+        ) : search.isError ? (
+          <p className="text-center text-destructive">Search isn&apos;t working right now. Try again shortly.</p>
+        ) : (
+          <>
+            {!search.isSearching || search.results.length ? (
+              <p className="mb-8 text-sm text-muted-foreground">
+                {search.total === 1 ? "1 result" : `${search.total} results`} for{" "}
+                <span className="font-semibold text-foreground">“{search.query}”</span>
+              </p>
+            ) : null}
+            <PostGrid
+              posts={search.results}
+              loading={search.isSearching && !search.results.length}
+              emptyMessage="No articles match that search. Try fewer or different words."
+            />
+            <Pagination
+              currentPage={search.page}
+              totalPages={search.totalPages}
+              onPageChange={search.setPage}
+              isLoading={search.isSearching}
+              className="mt-12"
+            />
+          </>
+        )}
+      </section>
+    </Container>
+  );
+}

@@ -1,3 +1,4 @@
+import { getPaging, getPostListAccess } from "@/src/lib/auth/post-list-access";
 import { sanitizeStoredPostHtml } from "@/src/lib/content/sanitize";
 import { db } from "@/src/db";
 import { posts } from "@/src/db/schemas";
@@ -15,14 +16,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const page = Number(searchParams.get("page")) || 1;
-  const limit = Number(searchParams.get("limit")) || 20;
+  const { page, limit } = getPaging(searchParams);
   const search = searchParams.get("search") as string;
-  const access = searchParams.get("access") as "dashboard" | "public";
-
-  const status =
-    (searchParams.get("status") as NonNullable<PostInsert["status"] | "all">) ||
-    "published";
+  const { access, status } = await getPostListAccess(searchParams);
   const sortBy =
     (searchParams.get("sortBy") as "recent" | "published_at" | "popular") ||
     "recent";

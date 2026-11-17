@@ -1,34 +1,42 @@
-import { Metadata } from "next";
-import { NewsletterPage } from "../../components/pages/NewsletterPage";
+import type { Metadata } from "next";
 import PageWrapper from "../../components/PageWrapper";
+import { NewsletterPage } from "../../components/pages/NewsletterPage";
+import { getPosts } from "@/src/lib/queries/posts";
 import { getSettings } from "@/src/lib/queries/settings";
+import type { PostSelect } from "@/src/types";
 
-export async function generateMetadata() {
-  const siteSettings = await getSettings();
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSettings();
+  const siteName = settings?.siteName?.value || "our blog";
+  const title = `Subscribe to ${siteName}`;
+  const description = settings?.siteDescription?.value || "New articles delivered by email.";
   return {
     title: "Newsletter",
-    description: "Join 10,000+ developers and level up your dev game",
+    description,
     openGraph: {
-      title: "Newsletter",
-      description: "Join 10,000+ developers and level up your dev game",
+      title,
+      description,
       url: "/newsletter",
-      siteName: siteSettings?.siteName?.value,
-      images: [
-        {
-          url: `/api/og?title=${encodeURIComponent("Join 10,000+ developers and level up your dev game")}`,
-          width: 1200,
-          height: 630,
-        },
-      ],
-      locale: "en-US",
+      siteName: settings?.siteName?.value,
+      images: [{ url: `/api/og?title=${encodeURIComponent(title)}`, width: 1200, height: 630 }],
       type: "website",
     },
   };
 }
-export default function Newsletter() {
+
+export default async function Newsletter() {
+  const [settings, recent] = await Promise.all([
+    getSettings(),
+    getPosts({ limit: 3 }).catch(() => ({ data: [] })),
+  ]);
+
   return (
     <PageWrapper>
-      <NewsletterPage />
+      <NewsletterPage
+        siteName={settings?.siteName?.value || "our blog"}
+        description={settings?.siteDescription?.value}
+        recentPosts={recent.data as PostSelect[]}
+      />
     </PageWrapper>
   );
 }

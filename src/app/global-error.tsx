@@ -1,16 +1,10 @@
 "use client";
-import { withBasePath } from "@/src/lib/base-path";
+import "./globals.css";
 
-import {
-  Button,
-  Container,
-  Heading,
-  Text,
-  VStack,
-  Image,
-} from "@chakra-ui/react";
-import { useRouter } from "next/navigation";
-
+/**
+ * Last-resort error screen. It replaces the root layout, so it can't rely on
+ * providers or site settings; plain markup and theme tokens only.
+ */
 export default function GlobalError({
   error,
   reset,
@@ -18,40 +12,39 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const router = useRouter();
-
   return (
-    <html>
-      <body>
-        <Container maxW="container.xl" h="100vh" centerContent>
-          <VStack spacing={8} align="center" justify="center" h="full">
-            <Image
-              src={withBasePath("/assets/error.svg")}
-              alt="Error Illustration"
-              boxSize="300px"
-            />
-            <Heading as="h1" size="2xl" textAlign="center">
-              Something Went Wrong
-            </Heading>
-            <Text fontSize="xl" textAlign="center" maxW="600px">
-              Oops! Something unexpected happened on our end. Don&apos;t worry -
-              our team is already on it and working to get things back to
-              normal.
-            </Text>{" "}
-            <VStack spacing={4}>
-              <Button size="lg" onClick={() => reset()}>
-                Try Again
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => router.push("/")}
+    <html lang="en">
+      <body className="bg-background text-foreground">
+        <main className="flex min-h-dvh items-center justify-center px-4">
+          <div className="max-w-xl text-center">
+            <p className="text-sm font-semibold text-brand">Something went wrong</p>
+            <h1 className="mt-3 font-heading text-4xl font-semibold sm:text-5xl">
+              This page didn&apos;t load
+            </h1>
+            <p className="mt-5 text-lg text-muted-foreground">
+              An unexpected error stopped the page from loading. Trying again usually fixes it.
+            </p>
+            {error.digest && (
+              <p className="mt-3 text-sm text-subtle-foreground">Reference: {error.digest}</p>
+            )}
+            <div className="mt-10 flex flex-col-reverse justify-center gap-3 sm:flex-row">
+              {/* A full reload: the client router may be what failed. */}
+              <a
+                href="./"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-input px-5 font-semibold shadow-xs hover:bg-muted"
               >
-                Return Home
-              </Button>
-            </VStack>
-          </VStack>
-        </Container>
+                Go to the homepage
+              </a>
+              <button
+                type="button"
+                onClick={reset}
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover"
+              >
+                Try again
+              </button>
+            </div>
+          </div>
+        </main>
       </body>
     </html>
   );

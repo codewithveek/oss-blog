@@ -2,18 +2,21 @@ import { db } from "@/src/db";
 import { posts } from "@/src/db/schemas";
 import { getSession } from "@/src/lib/auth/next-auth";
 import { PostInsert } from "@/src/types";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { anyContainsText, containsText, postInCategory } from "@/src/db/helpers/search";
 
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const page = Number(searchParams.get("page")) || 1;
-  const limit = Number(searchParams.get("limit")) || 20;
+  const page = Math.max(Number(searchParams.get("page")) || 1, 1);
+  const limit = Math.min(Math.max(Number(searchParams.get("limit")) || 20, 1), 50);
 
   const session = await getSession();
-  const access = searchParams.get("access");
+  // Only dashboard users may search drafts or other statuses; everyone else
+  // gets published, public posts whatever the query string says.
+  const isStaff = session?.user?.permissions?.includes("dashboard:access") === true;
+  const access = isStaff ? searchParams.get("access") : null;
   const query = searchParams.get("q");
   const titleOnly = Boolean(searchParams.get("titleOnly")) || false;
   const category = searchParams.get("category");
@@ -22,9 +25,9 @@ export async function GET(req: NextRequest) {
     | "relevant"
     | "recent"
     | "popular";
-  const status =
-    (searchParams.get("status") as NonNullable<PostInsert["status"] | "all">) ||
-    "published";
+  const status = isStaff
+    ? (searchParams.get("status") as NonNullable<PostInsert["status"] | "all">) || "published"
+    : "published";
   const offset = (page - 1) * limit;
 
   const whereConditions = [];
@@ -41,6 +44,9 @@ export async function GET(req: NextRequest) {
   }
   if (status && status !== "all") {
     whereConditions.push(eq(posts.status, status));
+  }
+  if (access !== "dashboard") {
+    whereConditions.push(or(isNull(posts.visibility), eq(posts.visibility, "public")));
   }
   if (category) {
     whereConditions.push(

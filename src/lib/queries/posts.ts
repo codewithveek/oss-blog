@@ -15,6 +15,7 @@ export async function getPosts({
   sortBy = "recent",
   sortOrder = "desc",
   category = "",
+  authorId,
   access,
 }: {
   page?: number;
@@ -25,6 +26,8 @@ export async function getPosts({
   sortBy?: "recent" | "published_at" | "popular";
   sortOrder?: "asc" | "desc";
   category?: string;
+  /** Only posts by this author (auth_id). */
+  authorId?: string;
 } = {}) {
   const offset = (page - 1) * limit;
 
@@ -34,6 +37,9 @@ export async function getPosts({
   }
   if (status && status !== "all") {
     whereConditions.push(eq(posts.status, status));
+  }
+  if (authorId) {
+    whereConditions.push(eq(posts.author_id, authorId));
   }
   // Private posts are only listed in the dashboard.
   if (access !== "dashboard") {

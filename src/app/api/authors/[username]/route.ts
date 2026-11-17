@@ -1,43 +1,22 @@
-import { db } from "@/src/db";
-import { users } from "@/src/db/schemas";
-import { eq } from "drizzle-orm";
-
 import { NextResponse, type NextRequest } from "next/server";
+import { getPublicAuthor } from "@/src/lib/queries/authors";
 
-export async function GET(req: NextRequest, props: { params: Promise<{ username: string }> }) {
-  const params = await props.params;
-  const { username } = params;
-
+/** Public author profile. Returns only display fields (see getPublicAuthor). */
+export async function GET(_req: NextRequest, props: { params: Promise<{ username: string }> }) {
+  const { username } = await props.params;
   try {
-    if (!username)
-      return NextResponse.json(
-        {
-          data: null,
-          message: "No 'username' provided",
-        },
-        { status: 400 }
-      );
-
-    const user = await db.query.users.findFirst({
-      where: eq(users.username, username.toLowerCase()),
-    });
-    if (!user)
-      return NextResponse.json(
-        {
-          data: null,
-          message: "User not found",
-        },
-        { status: 404 }
-      );
-    return NextResponse.json({
-      data: user,
-      message: "User retrieved successfully",
-    });
-  } catch (error: any) {
-    return NextResponse.json({
-      data: null,
-      error: error?.message,
-      message: "Something went wrong... could not fetch user",
-    });
+    const author = username ? await getPublicAuthor(username) : null;
+    if (!author) {
+      return NextResponse.json({ data: null, message: "Author not found" }, { status: 404 });
+    }
+    // auth_id is an internal identifier; it stays on the server.
+    const { auth_id: _authId, ...profile } = author;
+    return NextResponse.json({ data: profile, message: "Author retrieved successfully" });
+  } catch (error) {
+    console.error("Author lookup failed:", error);
+    return NextResponse.json(
+      { data: null, message: "Could not fetch the author" },
+      { status: 500 }
+    );
   }
 }

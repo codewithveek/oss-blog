@@ -98,69 +98,6 @@ export function usePosts({
   }, []);
   return { posts, loading, error, refetchPosts, updateParams };
 }
-export function useAuthor(username: string) {
-  const {
-    data: author,
-    isLoading: loading,
-    isError,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: ["AUTHOR", username],
-    queryFn: async () => {
-      const { data } = await axios.get<{ data: UserSelect }>(
-        `/api/authors/${username}`
-      );
-      return data.data;
-    },
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    staleTime: 1000 * 60 * 30,
-  });
-
-  return { author, loading, isError, error, refetch };
-}
-export function useAuthorPosts({
-  status = "published",
-  username,
-  limit = 10,
-  page = 1,
-}: {
-  status?: PostInsert["status"] | "all";
-  limit?: number;
-  page?: number;
-  username: string;
-}) {
-  const {
-    data: posts,
-    isLoading: loading,
-    isError,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: ["POSTS", status, limit, page, username],
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    queryFn: async () => {
-      const { data } = await axios.get<{ data: PostSelect[] }>(
-        `/api/authors/${username}/posts?${objectToQueryParams({
-          status,
-          limit,
-          page,
-        })}`
-      );
-      return data.data;
-    },
-    staleTime: 1000 * 60 * 30,
-  });
-
-  const refetchPosts = async () => {
-    await refetch();
-  };
-
-  return { posts, loading, error, refetchPosts };
-}
-
 export function usePost(slug: string) {
   const {
     data: post,
