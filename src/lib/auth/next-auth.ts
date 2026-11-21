@@ -15,7 +15,7 @@ import {
   JWTEncodeParams,
 } from "next-auth/jwt";
 import { TPermissions, UserInsert } from "@/src/types";
-import { getUserWithPermissions } from "../queries/get-user";
+import { findUserWithPermissions, getUserWithPermissions } from "../queries/get-user";
 import { generateUniqueUsername } from "../queries/create-user";
 import { AUTH_MESSAGES } from "./messages";
 import { basePath, hasBasePath, withBasePath } from "../base-path";
@@ -107,7 +107,8 @@ const authOptions: AuthOptions = {
           throw new Error(AUTH_MESSAGES.invalidCredentials);
         }
 
-        const user = await getUserWithPermissions(credentials.emailOrUsername);
+        // Uncached, so a changed password or status applies immediately.
+        const user = await findUserWithPermissions(credentials.emailOrUsername);
         if (!user || !user.password) {
           throw new Error(AUTH_MESSAGES.invalidCredentials);
         }
@@ -119,6 +120,9 @@ const authOptions: AuthOptions = {
 
         if (!isValid) {
           throw new Error(AUTH_MESSAGES.invalidCredentials);
+        }
+        if (user.account_status && user.account_status !== "active") {
+          throw new Error(AUTH_MESSAGES.accountDisabled);
         }
 
         return {
@@ -188,6 +192,10 @@ const authOptions: AuthOptions = {
           throw new Error(authTypeCheck);
         }
 
+        if (existingUser.account_status && existingUser.account_status !== "active") {
+          throw new Error(AUTH_MESSAGES.accountDisabled);
+        }
+
         if (
           account?.provider === "credentials" &&
           !existingUser.email_verified
@@ -228,7 +236,7 @@ const authOptions: AuthOptions = {
     async jwt({ token, user, account }) {
       if (user) {
         const databaseUser = user.email
-          ? await getUserWithPermissions(user.email, false)
+          ? await getUserWithPermissions(user.email)
           : undefined;
         if (!databaseUser?.auth_id) {
           throw new Error("Account not found");

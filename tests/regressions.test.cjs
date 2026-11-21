@@ -61,11 +61,14 @@ test('OAuth JWT uses the existing database identity and permissions', async () =
   const provider = (options) => options;
   const { authOptions } = loadModule('src/lib/auth/next-auth.ts', {
     '@/src/db': {}, '@/src/db/schemas': schemas,
-    '../queries/get-user': { getUserWithPermissions: async (email, withPassword) => {
-      assert.equal(email, 'editor@example.com');
-      assert.equal(withPassword, false);
-      return storedUser;
-    } },
+    // The cached lookup used for sessions never includes the password.
+    '../queries/get-user': {
+      getUserWithPermissions: async (email) => {
+        assert.equal(email, 'editor@example.com');
+        return storedUser;
+      },
+      findUserWithPermissions: async () => assert.fail('sessions must use the cached lookup'),
+    },
     'next-auth/providers/credentials': provider,
     'next-auth/providers/google': provider,
     'next-auth/providers/github': provider,

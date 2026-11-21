@@ -1,7 +1,7 @@
 import { db } from "@/src/db";
 import { users } from "@/src/db/schemas";
 import { checkPermission } from "@/src/lib/auth/check-permission";
-import { hash } from "bcryptjs";
+import { buildNewUser } from "@/src/lib/users/admin";
 import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import { anyContainsText, containsText, postInCategory } from "@/src/db/helpers/search";
 
@@ -9,11 +9,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const page = Number(searchParams.get("page")) || 1;
-  const limit = Number(searchParams.get("limit")) || 20;
+  const page = Math.max(Number(searchParams.get("page")) || 1, 1);
+  const limit = Math.min(Math.max(Number(searchParams.get("limit")) || 20, 1), 100);
+  const roleId = Number(searchParams.get("role")) || null;
   const search = searchParams.get("search");
-  const sortBy =
-    (searchParams.get("sortBy") as "created_at" | "name") || "created_at";
+  const sortBy = searchParams.get("sortBy") === "name" ? "name" : "created_at";
   const sortOrder = searchParams.get("sortOrder") || "desc";
 
   const offset = (page - 1) * limit;
@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
     { requiredPermission: "users:read" },
     async () => {
       const whereConditions = [];
+      if (roleId) whereConditions.push(eq(users.role_id, roleId));
       if (search) {
         whereConditions.push(
           anyContainsText([users.name, users.email, users.username], search)
@@ -75,62 +76,20 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  return await checkPermission(
-    { requiredPermission: "users:write" },
-    async () => {
-      const {
-        name,
-        email,
-        username,
-        password,
-        role_id = 5,
-        avatar,
-        bio,
-      } = await req.json();
-
-      try {
-        let hashedPassword: string = "";
-        if (password) {
-          hashedPassword = await hash(password, 10);
-        }
-
-        const user = await db.transaction(async (tx) => {
-          const [insertResponse] = await tx
-            .insert(users)
-            .values({
-              name,
-              email,
-              username,
-              ...(hashedPassword ? { password: hashedPassword } : {}),
-              role_id,
-              avatar,
-              bio,
-            })
-            .$returningId();
-          return await tx.query.users.findFirst({
-            where: eq(users.id, insertResponse.id),
-            columns: {
-              password: false,
-            },
-          });
-        });
-
-        return NextResponse.json({
-          data: user,
-          message: "User created successfully",
-        });
-      } catch (error: any) {
-        return NextResponse.json(
-          {
-            data: null,
-            error: error?.message,
-            message: "Error creating user",
-          },
-          {
-            status: 500,
-          }
-        );
-      }
+  return checkPermission({ requiredPermission: "users:write" }, async () => {
+    try {
+      const body = await req.json().catch(() => ({}));
+      const result = await buildNewUser(body ?? {});
+      if (!result.ok) return NextResponse.json({ message: result.error }, { status: result.status });
+      const [created] = await db.insert(users).values(result.value).$returningId();
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, created.id),
+        columns: { password: false },
+      });
+      return NextResponse.json({ data: user, message: "User created" }, { status: 201 });
+    } catch (error) {
+      console.error("User creation failed:", error);
+      return NextResponse.json({ message: "The user couldn't be created" }, { status: 500 });
     }
-  );
+  });
 }

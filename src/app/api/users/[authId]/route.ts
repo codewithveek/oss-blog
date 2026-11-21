@@ -1,106 +1,62 @@
+import { eq } from "drizzle-orm";
+import { revalidateTag } from "next/cache";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schemas";
 import { getSession } from "@/src/lib/auth/next-auth";
-import { hash } from "bcryptjs";
-import { eq } from "drizzle-orm";
-import { NextRequest, NextResponse } from "next/server";
+import { buildUserUpdate } from "@/src/lib/users/admin";
 
-export async function GET(req: NextRequest, props: { params: Promise<{ authId: string }> }) {
-  const params = await props.params;
-  try {
-    const user = await db.query.users.findFirst({
-      where: eq(users.auth_id, params.authId),
-      columns: {
-        password: false,
-        email: false,
-      },
-    });
+const findUser = (authId: string) =>
+  db.query.users.findFirst({
+    where: eq(users.auth_id, authId),
+    columns: { password: false },
+    with: { role: { columns: { id: true, name: true } } },
+  });
 
-    if (!user) {
-      return NextResponse.json(
-        {
-          data: null,
-          message: "User not found",
-        },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json({
-      data: user,
-      message: "User fetched successfully",
-    });
-  } catch (error: any) {
-    return NextResponse.json(
-      {
-        data: null,
-        error: error?.message,
-        message: "Something went wrong... could not fetch user",
-      },
-      { status: 500 }
-    );
+/** One account: for its owner or users with users:read (it used to be public). */
+export async function GET(_req: NextRequest, props: { params: Promise<{ authId: string }> }) {
+  const { authId } = await props.params;
+  const session = await getSession();
+  const actor = session?.user;
+  if (!actor) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  if (actor.id !== authId && !actor.permissions?.includes("users:read")) {
+    return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   }
+  const user = await findUser(authId);
+  return user
+    ? NextResponse.json({ data: user })
+    : NextResponse.json({ data: null, message: "User not found" }, { status: 404 });
 }
 
 export async function PATCH(req: NextRequest, props: { params: Promise<{ authId: string }> }) {
-  const params = await props.params;
+  const { authId } = await props.params;
   const session = await getSession();
-  const currentUser = session?.user;
+  const actor = session?.user;
+  if (!actor) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+
   try {
-    const body = await req.json();
-    const user = await db.query.users.findFirst({
-      where: eq(users.auth_id, params.authId),
+    const target = await db.query.users.findFirst({
+      where: eq(users.auth_id, authId),
+      columns: { auth_id: true, auth_type: true, email: true },
     });
+    if (!target) return NextResponse.json({ message: "User not found" }, { status: 404 });
 
-    if (!user) {
-      return NextResponse.json(
-        {
-          data: null,
-          message: "User not found",
-        },
-        { status: 404 }
-      );
-    }
-
-    if (user.auth_id !== currentUser?.id && currentUser?.role_id !== 1) {
-      return NextResponse.json(
-        {
-          data: null,
-          message: "Unauthorized to update this profile",
-        },
-        { status: 403 }
-      );
-    }
-    let hashedPassword: string = "";
-    if (body.password) {
-      hashedPassword = await hash(body.password, 10);
-    }
-
-    await db
-      .update(users)
-      .set({
-        name: body.name,
-        email: body.email,
-        username: body.username,
-        bio: body.bio,
-        title: body.title,
-        avatar: body.avatar,
-        ...(hashedPassword ? { password: hashedPassword } : {}),
-      })
-      .where(eq(users.auth_id, params.authId));
-
-    return NextResponse.json({
-      data: {},
-      message: "User updated successfully",
+    const body = await req.json().catch(() => ({}));
+    const result = await buildUserUpdate(target, body ?? {}, {
+      id: actor.id,
+      permissions: actor.permissions ?? [],
     });
-  } catch (error: any) {
-    return NextResponse.json(
-      {
-        data: null,
-        error: error?.message,
-        message: "Something went wrong... could not update user",
-      },
-      { status: 500 }
-    );
+    if (!result.ok) return NextResponse.json({ message: result.error }, { status: result.status });
+
+    if (Object.keys(result.value).length) {
+      await db.update(users).set(result.value).where(eq(users.auth_id, authId));
+      // Session lookups cache users and their permissions briefly.
+      revalidateTag("getUserWithPermissions", { expire: 0 });
+      revalidateTag(`getUserPermissions-${target.email}`, { expire: 0 });
+    }
+    return NextResponse.json({ data: await findUser(authId), message: "User updated" });
+  } catch (error) {
+    console.error("User update failed:", error);
+    return NextResponse.json({ message: "The user couldn't be updated" }, { status: 500 });
   }
 }

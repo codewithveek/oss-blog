@@ -1,618 +1,160 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import {
-  Box,
-  Heading,
-  Table,
-  Thead,
-  Tbody,
-  Tr,
-  Th,
-  Td,
-  IconButton,
-  Badge,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
-  Button,
-  useToast,
-  Flex,
-  Input,
-  Select,
-  Stack,
-  Text,
-  useDisclosure,
-  Modal,
-  ModalOverlay,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  InputGroup,
-  InputLeftAddon,
-  FormControl,
-  FormLabel,
-  Checkbox,
-  CheckboxGroup,
-  VStack,
-  HStack,
-  Card,
-  CardBody,
-  Avatar,
-  TableContainer,
-  useColorModeValue,
-  Center,
-  Switch,
-  InputLeftElement,
-  Textarea,
-} from "@chakra-ui/react";
+import { format } from "date-fns";
+import { PencilIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { DashboardPageHeader } from "@/src/components/dashboard/page-header";
+import { StatusBadge, type StatusTone } from "@/src/components/dashboard/status-badge";
+import { UserEditorDialog } from "@/src/components/dashboard/users/user-editor";
+import { Pagination } from "@/src/components/pagination";
+import { Avatar, AvatarFallback, AvatarImage } from "@/src/components/ui/avatar";
+import { Button } from "@/src/components/ui/button";
+import { Input } from "@/src/components/ui/input";
+import { Skeleton } from "@/src/components/ui/skeleton";
+import { useCan } from "@/src/hooks/use-can";
+import { useUsersAdmin } from "@/src/hooks/use-users-admin";
+import { getInitials } from "@/src/lib/content/post";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { PaginatedResponse, RolesSelect, UserSelect } from "@/src/types";
-import axios from "axios";
-import Loader from "../../../Loader";
-import DashHeader from "../../../Dashboard/Header";
-import { PageTitleHeader } from "../../../Dashboard/PageTitleCard";
-import {
-  LuChevronDown,
-  LuFilePen,
-  LuPlus,
-  LuSearch,
-  LuTrash2,
-} from "react-icons/lu";
-import { MediaModal } from "../../../Dashboard/Medias/MediaModal";
-
-const UsersDashboard = () => {
-  const [users, setUsers] = useState<UserSelect[]>([]);
-  const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
-  const [selectedRole, setSelectedRole] = useState<RolesSelect | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
-  const [filteredUsers, setFilteredUsers] = useState<UserSelect[]>([]);
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [currentUser, setCurrentUser] = useState<Partial<UserSelect> | null>(
-    null
-  );
-  const queryClient = useQueryClient();
-  const borderColor = useColorModeValue("gray.200", "gray.500");
-  const roleTextColor = useColorModeValue("gray.600", "gray.300");
-  const { data: roles } = useQuery({
-    queryKey: ["roles"],
-    queryFn: async () => {
-      const { data } = await axios.get<{ data: RolesSelect[] }>("/api/roles");
-      return data.data;
-    },
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-  const { isFetching, data, refetch } = useQuery({
-    queryKey: ["users"],
-    queryFn: async () => {
-      const { data } = await axios<PaginatedResponse<UserSelect>>("/api/users");
-
-      return data;
-    },
-
-    staleTime: 1000 * 60 * 60, // 1 hour
-  });
-  const { isOpen, onOpen, onClose } = useDisclosure();
-  const {
-    isOpen: isMediaOpen,
-    onOpen: onMediaOpen,
-    onClose: onMediaClose,
-  } = useDisclosure();
-  const toast = useToast({
-    position: "top",
-    duration: 3000,
-  });
-
-  useEffect(() => {
-    if (data) {
-      setUsers(data.data);
-    }
-  }, [data]);
-
-  useEffect(() => {
-    if (users) {
-      const filtered = users.filter((user) => {
-        const matchesSearch =
-          user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          user.email.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesRole =
-          roleFilter === "all" || user.role_id.toString() === roleFilter;
-        return matchesSearch && matchesRole;
-      });
-      setFilteredUsers(filtered);
-    }
-  }, [users, searchTerm, roleFilter]);
-
-  const toggleUserSelection = (userId: number) => {
-    setSelectedUsers((prev) =>
-      prev.includes(userId)
-        ? prev.filter((id) => id !== userId)
-        : [...prev, userId]
-    );
-  };
-
-  const selectAllUsers = () => {
-    setSelectedUsers(
-      selectedUsers.length === filteredUsers.length
-        ? []
-        : filteredUsers.map((user) => user.id)
-    );
-  };
-
-  const openUserModal = (user?: UserSelect) => {
-    setCurrentUser(user || {});
-    onOpen();
-  };
-
-  const saveUser = async () => {
-    try {
-      setIsUpdating(true);
-      if (currentUser?.id) {
-        await axios.patch(`/api/users/${currentUser?.auth_id}`, currentUser);
-
-        queryClient.invalidateQueries({
-          queryKey: ["users"],
-          refetchType: "all",
-        });
-      } else {
-        await axios.post("/api/users", currentUser);
-        queryClient.invalidateQueries({
-          queryKey: ["users"],
-          refetchType: "all",
-        });
-      }
-
-      toast({
-        title: currentUser?.id ? "User Updated" : "User Created",
-        status: "success",
-      });
-      onClose();
-    } catch (error) {
-      toast({
-        title: currentUser?.id ? "Error updating User" : "Error creating User",
-        status: "error",
-      });
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
-  const performBulkAction = (action: string) => {
-    toast({
-      title: `Performed ${action} on ${selectedUsers.length} users`,
-      status: "info",
-    });
-    setSelectedUsers([]);
-  };
-  function getActiveRole() {
-    let activeRole;
-    if (currentUser) {
-      activeRole = roles?.find((role) => currentUser?.role_id === role.id);
-    } else if (selectedRole) {
-      activeRole = selectedRole;
-    } else {
-      activeRole = roles?.[0];
-    }
-    return activeRole;
-  }
-  function getRoleName(roleId: number) {
-    return roles?.find((role) => roleId === role.id)?.name;
-  }
-  function getRoleColor(roleId: number) {
-    switch (roleId) {
-      case 1:
-        return "red";
-      case 2:
-        return "brand";
-      case 3:
-        return "yellow";
-      case 4:
-        return "teal";
-      case 5:
-        return "orange";
-      case 6:
-        return "green";
-      default:
-        return "gray";
-    }
-  }
-  return (
-    <Box>
-      <DashHeader />
-      <Box p={{ base: 4, md: 5 }}>
-        <Card>
-          <PageTitleHeader title={"Users"}>
-            <Button leftIcon={<LuPlus />} onClick={() => openUserModal()}>
-              Add User
-            </Button>
-          </PageTitleHeader>
-
-          <CardBody>
-            <Stack direction={{ base: "column", md: "row" }} spacing={4} mb={6}>
-              <InputGroup>
-                <InputLeftElement>
-                  <LuSearch />
-                </InputLeftElement>
-                <Input
-                  maxW={{ md: "320px" }}
-                  autoComplete="off"
-                  placeholder="Search users..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </InputGroup>
-              <Select
-                maxW={{ md: "300px" }}
-                value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
-              >
-                <option value="all">All Roles</option>
-                {roles?.map((role) => (
-                  <option key={role.id} value={role.id}>
-                    {role.name}
-                  </option>
-                ))}
-              </Select>
-            </Stack>
-
-            {selectedUsers.length > 0 && (
-              <HStack mb={4}>
-                <Text>{selectedUsers.length} users selected</Text>
-                <Menu>
-                  <MenuButton
-                    as={Button}
-                    rightIcon={<LuChevronDown />}
-                    size="sm"
-                  >
-                    Bulk Actions
-                  </MenuButton>
-                  <MenuList>
-                    <MenuItem onClick={() => performBulkAction("delete")}>
-                      Delete Selected
-                    </MenuItem>
-                    <MenuItem onClick={() => performBulkAction("activate")}>
-                      Activate
-                    </MenuItem>
-                    <MenuItem onClick={() => performBulkAction("deactivate")}>
-                      Deactivate
-                    </MenuItem>
-                  </MenuList>
-                </Menu>
-              </HStack>
-            )}
-            {isFetching ? (
-              <Center>
-                <Loader />
-              </Center>
-            ) : (
-              <>
-                <TableContainer>
-                  <Table variant="simple">
-                    <Thead>
-                      <Tr>
-                        <Th>
-                          <Checkbox
-                            isChecked={
-                              selectedUsers.length === filteredUsers.length
-                            }
-                            onChange={selectAllUsers}
-                          />
-                        </Th>
-                        <Th>ID</Th>
-                        <Th>User</Th>
-                        <Th>Email</Th>
-                        <Th>Role</Th>
-                        <Th>Auth Type</Th>
-                        <Th>Created At</Th>
-                        <Th>Actions</Th>
-                      </Tr>
-                    </Thead>
-                    <Tbody>
-                      {filteredUsers &&
-                        filteredUsers?.length > 0 &&
-                        filteredUsers.map((user) => (
-                          <Tr key={user.id}>
-                            <Td>
-                              <Checkbox
-                                isChecked={selectedUsers.includes(user.id)}
-                                onChange={() => toggleUserSelection(user.id)}
-                              />
-                            </Td>
-                            <Td>{user.id}</Td>
-                            <Td>
-                              <Flex align="center">
-                                <Avatar
-                                  size="sm"
-                                  name={user.name}
-                                  src={user.avatar || ""}
-                                  mr={3}
-                                />
-                                <Text>{user.name}</Text>
-                              </Flex>
-                            </Td>
-                            <Td>{user.email}</Td>
-                            <Td>
-                              <Badge
-                                rounded={"lg"}
-                                textTransform={"capitalize"}
-                                px={2}
-                                colorScheme={getRoleColor(user.role_id)}
-                              >
-                                {getRoleName(user.role_id)}
-                              </Badge>
-                            </Td>
-                            <Td>
-                              <Badge
-                                variant="outline"
-                                rounded={"lg"}
-                                textTransform={"capitalize"}
-                                px={2}
-                                colorScheme="purple"
-                              >
-                                {user.auth_type}
-                              </Badge>
-                            </Td>
-                            <Td>
-                              {new Date(user.created_at!).toLocaleDateString()}
-                            </Td>
-                            <Td>
-                              <HStack>
-                                <IconButton
-                                  icon={<LuFilePen />}
-                                  size="sm"
-                                  variant="ghost"
-                                  aria-label="Edit"
-                                  onClick={() => openUserModal(user)}
-                                ></IconButton>
-                                <IconButton
-                                  aria-label="Delete"
-                                  icon={<LuTrash2 />}
-                                  color="red.500"
-                                  size="sm"
-                                  variant="ghost"
-                                >
-                                  Delete
-                                </IconButton>
-                              </HStack>
-                            </Td>
-                          </Tr>
-                        ))}
-                    </Tbody>
-                  </Table>
-                </TableContainer>
-              </>
-            )}
-          </CardBody>
-        </Card>
-
-        <Modal isOpen={isOpen} onClose={onClose} size="xl">
-          <ModalOverlay />
-          <ModalContent rounded={"xl"}>
-            <ModalHeader>
-              {currentUser?.id ? "Edit User" : "Add New User"}
-            </ModalHeader>
-            <ModalBody>
-              <VStack spacing={4} align={"start"} as={"form"} id="user-form">
-                <FormControl>
-                  <FormLabel>Avatar</FormLabel>
-                  <HStack>
-                    <Avatar
-                      src={currentUser?.avatar || ""}
-                      name={currentUser?.name}
-                      size={"lg"}
-                    />
-                    <Button size={"sm"} onClick={() => onMediaOpen()}>
-                      Change Image
-                    </Button>
-                  </HStack>
-                </FormControl>
-                <FormControl isRequired>
-                  <FormLabel>Name</FormLabel>
-                  <Input
-                    autoComplete="off"
-                    placeholder="Enter full name"
-                    type="text"
-                    name="name"
-                    value={currentUser?.name || ""}
-                    onChange={(e) =>
-                      setCurrentUser((prev) => ({
-                        ...prev,
-                        name: e.target.value,
-                      }))
-                    }
-                  />
-                </FormControl>
-                <FormControl isRequired>
-                  <FormLabel>Email</FormLabel>
-                  <Input
-                    placeholder="Enter email"
-                    type="email"
-                    name="email"
-                    autoComplete="off"
-                    value={currentUser?.email || ""}
-                    onChange={(e) =>
-                      setCurrentUser((prev) => ({
-                        ...prev,
-                        email: e.target.value,
-                      }))
-                    }
-                  />
-                </FormControl>
-                <FormControl isRequired>
-                  <FormLabel>Password</FormLabel>
-                  <Input
-                    placeholder="Enter password"
-                    type="password"
-                    name="password"
-                    autoComplete="off"
-                    value={currentUser?.password || ""}
-                    onChange={(e) =>
-                      setCurrentUser((prev) => ({
-                        ...prev,
-                        password: e.target.value,
-                      }))
-                    }
-                  />
-                </FormControl>
-                <FormControl isRequired>
-                  <FormLabel>Username</FormLabel>
-                  <Input
-                    autoComplete="off"
-                    placeholder="Username"
-                    type="text"
-                    name="username"
-                    value={currentUser?.username || ""}
-                    onChange={(e) =>
-                      setCurrentUser((prev) => ({
-                        ...prev,
-                        username: e.target.value,
-                      }))
-                    }
-                  />
-                </FormControl>
-
-                <FormControl isRequired>
-                  <FormLabel>Role</FormLabel>
-
-                  <Menu>
-                    <MenuButton
-                      as={Button}
-                      variant={"ghost"}
-                      w="full"
-                      colorScheme="gray"
-                      textTransform={"capitalize"}
-                      rightIcon={<LuChevronDown />}
-                      justifyContent={"start"}
-                      fontWeight={"normal"}
-                      textAlign={"left"}
-                      border={"1px solid"}
-                      borderColor={borderColor}
-                    >
-                      {getActiveRole()?.name || "Choose role"}
-                    </MenuButton>
-                    <MenuList rounded={"xl"} px={2} py={2}>
-                      {roles &&
-                        roles?.length > 0 &&
-                        roles?.map((role) => (
-                          <MenuItem
-                            key={role.id}
-                            textTransform={"capitalize"}
-                            onClick={() => {
-                              setSelectedRole(role);
-                              setCurrentUser((prev) => ({
-                                ...prev,
-                                role_id: role.id,
-                              }));
-                            }}
-                          >
-                            <HStack justify={"space-between"} gap={4}>
-                              <Text>{role?.name}</Text>
-                              <Text
-                                as={"span"}
-                                fontSize={"smaller"}
-                                color={roleTextColor}
-                              >
-                                {role?.description}
-                              </Text>
-                            </HStack>
-                          </MenuItem>
-                        ))}
-                    </MenuList>
-                  </Menu>
-                </FormControl>
-                <FormControl>
-                  <FormLabel>Job title</FormLabel>
-                  <Input
-                    autoComplete="off"
-                    placeholder="Job Title"
-                    type="text"
-                    name="title"
-                    value={currentUser?.title || ""}
-                    onChange={(e) =>
-                      setCurrentUser((prev) => ({
-                        ...prev,
-                        title: e.target.value,
-                      }))
-                    }
-                  />
-                </FormControl>
-                <FormControl>
-                  <FormLabel>Bio</FormLabel>
-                  <Textarea
-                    autoComplete="off"
-                    placeholder="Tell us about yourself"
-                    rows={4}
-                    maxH={200}
-                    name="bio"
-                    value={currentUser?.bio || ""}
-                    onChange={(e) =>
-                      setCurrentUser((prev) => ({
-                        ...prev,
-                        bio: e.target.value,
-                      }))
-                    }
-                  />
-                </FormControl>
-                <FormControl w={"full"}>
-                  {!currentUser?.id && (
-                    <FormLabel
-                      display={"flex"}
-                      alignItems={"center"}
-                      justifyContent={"space-between"}
-                    >
-                      <Stack gap={0}>
-                        <Text>Notify User</Text>
-                        <Text
-                          fontSize={"small"}
-                          color={"gray.500"}
-                          fontWeight={400}
-                        >
-                          Sends an email with the account details to user.
-                        </Text>
-                      </Stack>
-                      <Switch />
-                    </FormLabel>
-                  )}
-                </FormControl>
-              </VStack>
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="ghost" mr={3} onClick={onClose}>
-                Cancel
-              </Button>
-              <Button
-                form="user-form"
-                onClick={saveUser}
-                isLoading={isUpdating}
-                loadingText={currentUser?.id ? "Updating..." : "Creating..."}
-              >
-                {currentUser?.id ? "Update" : "Create"}
-              </Button>
-            </ModalFooter>
-          </ModalContent>
-        </Modal>
-      </Box>
-      <MediaModal
-        multiple={false}
-        isOpen={isMediaOpen}
-        onClose={onMediaClose}
-        maxSelection={1}
-        onSelect={(media) => {
-          if (!Array.isArray(media)) {
-            setCurrentUser((prev) => ({
-              ...prev,
-              avatar: media?.url,
-            }));
-          }
-        }}
-      />
-    </Box>
-  );
+const statusTone: Record<string, StatusTone> = {
+  active: "success",
+  inactive: "neutral",
+  banned: "danger",
+  deleted: "danger",
 };
 
-export default UsersDashboard;
+export default function UsersDashboard() {
+  const admin = useUsersAdmin();
+  const { can, userId } = useCan();
+  const canEdit = can("users:edit");
+
+  return (
+    <div className="space-y-6">
+      <DashboardPageHeader
+        title="Users"
+        description={admin.isLoading ? undefined : `${admin.total.toLocaleString()} ${admin.total === 1 ? "account" : "accounts"}`}
+        actions={
+          can("users:write") && (
+            <Button onClick={admin.openCreate}>
+              <PlusIcon />
+              Add user
+            </Button>
+          )
+        }
+      />
+
+      <div className="rounded-xl border bg-background shadow-xs">
+        <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center">
+          <div className="relative sm:w-80">
+            <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle-foreground" />
+            <Input
+              type="search"
+              aria-label="Search users"
+              placeholder="Search name, email or username"
+              value={admin.search}
+              onChange={(event) => admin.setSearch(event.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <select
+            aria-label="Role"
+            value={admin.role}
+            onChange={(event) => admin.setRole(event.target.value)}
+            className="h-10 rounded-lg border border-input bg-background px-3 text-sm capitalize shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:ml-auto"
+          >
+            <option value="">All roles</option>
+            {admin.roles.map((role) => (
+              <option key={role.id} value={role.id}>
+                {role.name.replace(/_/g, " ")}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-surface text-left text-xs font-semibold text-muted-foreground">
+              <tr>
+                <th scope="col" className="px-4 py-3">User</th>
+                <th scope="col" className="px-4 py-3">Role</th>
+                <th scope="col" className="hidden px-4 py-3 md:table-cell">Status</th>
+                <th scope="col" className="hidden px-4 py-3 lg:table-cell">Sign-in</th>
+                <th scope="col" className="hidden px-4 py-3 lg:table-cell">Joined</th>
+                {canEdit && <th scope="col" className="w-12 px-4 py-3"><span className="sr-only">Actions</span></th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {admin.isLoading
+                ? [0, 1, 2, 3, 4].map((row) => (
+                    <tr key={row}>
+                      <td colSpan={6} className="px-4 py-4"><Skeleton className="h-8 w-full" /></td>
+                    </tr>
+                  ))
+                : admin.users.map((user) => (
+                    <tr key={user.id}>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="size-9">
+                            {user.avatar && <AvatarImage src={user.avatar} alt="" />}
+                            <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-foreground">
+                              {user.name}
+                              {user.auth_id === userId && <span className="ml-2 text-xs font-normal text-subtle-foreground">(you)</span>}
+                            </p>
+                            <p className="truncate text-muted-foreground">{user.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 capitalize text-muted-foreground">{admin.roleName(user.role_id)}</td>
+                      <td className="hidden px-4 py-3 md:table-cell">
+                        <StatusBadge tone={statusTone[user.account_status ?? "active"] ?? "neutral"}>
+                          {user.account_status === "inactive" ? "deactivated" : user.account_status ?? "active"}
+                        </StatusBadge>
+                        {user.auth_type === "local" && !user.email_verified && (
+                          <span className="ml-2 text-xs text-warning">unverified</span>
+                        )}
+                      </td>
+                      <td className="hidden px-4 py-3 capitalize text-muted-foreground lg:table-cell">
+                        {user.auth_type === "local" ? "Password" : user.auth_type}
+                      </td>
+                      <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground lg:table-cell">
+                        {user.created_at ? format(new Date(user.created_at), "d MMM yyyy") : "—"}
+                      </td>
+                      {canEdit && (
+                        <td className="px-4 py-3 text-right">
+                          <Button variant="ghost" size="icon-sm" aria-label={`Edit ${user.name}`} onClick={() => admin.openEdit(user)}>
+                            <PencilIcon />
+                          </Button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
+          {!admin.isLoading && !admin.users.length && (
+            <p className="px-4 py-16 text-center text-muted-foreground">
+              {admin.isError ? "Users couldn't be loaded." : "No users match these filters."}
+            </p>
+          )}
+        </div>
+
+        <Pagination
+          currentPage={admin.page}
+          totalPages={admin.totalPages}
+          onPageChange={admin.setPage}
+          isLoading={admin.isFetching}
+          className="mx-4 mb-4 pt-4"
+        />
+      </div>
+
+      <UserEditorDialog
+        editor={admin.editor}
+        roles={admin.roles}
+        currentUserId={userId}
+        isSaving={admin.isSaving}
+        error={admin.saveError}
+        onClose={admin.closeEditor}
+        onSubmit={admin.submit}
+      />
+    </div>
+  );
+}

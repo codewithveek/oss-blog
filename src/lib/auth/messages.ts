@@ -13,6 +13,7 @@ export const AUTH_MESSAGES = {
   providerUnavailable:
     "This account uses a sign-in method that's no longer available. Contact the site owner to recover it.",
   accountNotFound: "Account not found. Please sign up.",
+  accountDisabled: "This account is disabled. Contact the site owner if you think this is a mistake.",
   createFailed: "Failed to create account. Please try again later.",
 } as const;
 
