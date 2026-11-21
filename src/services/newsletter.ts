@@ -19,3 +19,7 @@ export async function subscribeToNewsletter(
   await axios.post("/api/newsletters/confirmation/send", { email });
   return "subscribed";
 }
+
+export async function unsubscribeFromNewsletter(email: string, token: string) {
+  await axios.post("/api/newsletters/unsubscribe", { email, token });
+}

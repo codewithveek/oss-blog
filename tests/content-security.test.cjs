@@ -84,3 +84,18 @@ test('deleted posts never resolve, published ones do', async () => {
   const live = { status: 'published', slug: 'a' };
   assert.equal(await loadVisibility(null, live).findPostByPath(path), live);
 });
+
+test('unsubscribe links are signed per address and cannot be forged', () => {
+  process.env.NEXTAUTH_SECRET ||= 'test-secret';
+  const mod = loadModule('src/lib/newsletter/unsubscribe.ts', {
+    '@/src/utils/url': { getSiteUrl: () => 'https://example.com/blog' },
+  });
+  const token = mod.createUnsubscribeToken('Ada@Example.com');
+  assert.equal(mod.verifyUnsubscribeToken('ada@example.com', token), true);
+  assert.equal(mod.verifyUnsubscribeToken('eve@example.com', token), false);
+  assert.equal(mod.verifyUnsubscribeToken('ada@example.com', token.slice(0, -1) + 'x'), false);
+  assert.equal(mod.verifyUnsubscribeToken('ada@example.com', ''), false);
+  const headers = mod.getUnsubscribeHeaders('ada@example.com');
+  assert.match(headers['List-Unsubscribe'], /^<https:\/\/example\.com\/blog\/api\/newsletters\/unsubscribe\?email=ada%40example\.com&token=/);
+  assert.equal(headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
+});

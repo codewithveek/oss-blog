@@ -1,224 +1,188 @@
 "use client";
-import {
-  Box,
-  Card,
-  CardBody,
-  Table,
-  Thead,
-  Tbody,
-  Tr,
-  Th,
-  Td,
-  Badge,
-  TableContainer,
-  Text,
-  Input,
-  InputGroup,
-  Stack,
-  Center,
-  Tooltip,
-  useColorModeValue,
-  ResponsiveValue,
-  InputLeftElement,
-  HStack,
-  Tag,
-} from "@chakra-ui/react";
-import { PermissionGuard } from "../../../PermissionGuard";
-import { LuSearch } from "react-icons/lu";
-import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
-import { useState, useEffect } from "react";
-import Loader from "../../../Loader";
-import { NewsletterSelect, PaginatedResponse } from "@/src/types";
+import { useId } from "react";
 import { format } from "date-fns";
-import { shortenText } from "@/src/utils";
-import DashHeader from "../../../Dashboard/Header";
-import { PageTitleHeader } from "../../../Dashboard/PageTitleCard";
-import Pagination from "../../../Pagination";
+import { SearchIcon, SendIcon } from "lucide-react";
+import { DashboardPageHeader } from "@/src/components/dashboard/page-header";
+import { StatusBadge } from "@/src/components/dashboard/status-badge";
+import { Pagination } from "@/src/components/pagination";
+import { Button } from "@/src/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/src/components/ui/dialog";
+import { Input } from "@/src/components/ui/input";
+import { Label } from "@/src/components/ui/label";
+import { Skeleton } from "@/src/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
+import { useCan } from "@/src/hooks/use-can";
+import { SUBSCRIBER_FILTERS, useNewsletterAdmin } from "@/src/hooks/use-newsletter-admin";
+
+const filterLabels = { subscribed: "Subscribed", unsubscribed: "Unsubscribed" };
 
 export const DashboardNewsletterPage = () => {
-  const [newsletters, setNewsletters] = useState<NewsletterSelect[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filteredNewsletters, setFilteredNewsletters] = useState<
-    NewsletterSelect[]
-  >([]);
+  const admin = useNewsletterAdmin();
+  const { can } = useCan();
+  const formId = useId();
 
-  const { isFetching, data, refetch } = useQuery({
-    queryKey: ["newsletters"],
-    queryFn: async () => {
-      const { data } =
-        await axios<PaginatedResponse<NewsletterSelect>>("/api/newsletters");
-      return data;
-    },
-    staleTime: 1000 * 60 * 60 * 24,
-  });
-
-  useEffect(() => {
-    if (data) {
-      setNewsletters(data.data);
-    }
-  }, [data]);
-
-  useEffect(() => {
-    if (newsletters) {
-      const filtered = newsletters.filter((newsletter) => {
-        const matchesSearch =
-          newsletter.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          newsletter.name?.toLowerCase().includes(searchTerm.toLowerCase());
-        return matchesSearch;
-      });
-      setFilteredNewsletters(filtered);
-    }
-  }, [newsletters, searchTerm]);
-  const headerColor = useColorModeValue("gray.500", "gray.500");
-  const cellTextColor = useColorModeValue("gray.500", "gray.400");
-  const thStyles = {
-    textTransform: "capitalize" as ResponsiveValue<"capitalize">,
-    fontSize: "medium",
-    fontWeight: "normal",
-    color: headerColor,
-  };
   return (
-    <PermissionGuard requiredPermission={"newsletters:read"}>
-      <Box>
-        <DashHeader />
-        <Box p={{ base: 4, md: 5 }}>
-          <Card>
-            <PageTitleHeader title="Newsletter" />
+    <div className="space-y-6">
+      <DashboardPageHeader
+        title="Newsletter"
+        description="People who signed up for new articles by email. Only confirmed addresses receive emails."
+        actions={
+          can("newsletters:write") && (
+            <Button onClick={admin.openSend}>
+              <SendIcon />
+              Send an article
+            </Button>
+          )
+        }
+      />
 
-            <CardBody>
-              <Stack
-                direction={{ base: "column", md: "row" }}
-                spacing={4}
-                mb={6}
+      <Tabs value={admin.status} onValueChange={(value) => admin.setStatus(value as (typeof SUBSCRIBER_FILTERS)[number])}>
+        <TabsList variant="line" className="w-full justify-start gap-2 border-b">
+          {SUBSCRIBER_FILTERS.map((filter) => (
+            <TabsTrigger key={filter} value={filter} className="flex-none px-3">
+              {filterLabels[filter]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+
+      <div className="rounded-xl border bg-background shadow-xs">
+        <div className="flex items-center gap-3 border-b p-4">
+          <div className="relative w-full sm:w-80">
+            <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle-foreground" />
+            <Input
+              type="search"
+              aria-label="Search subscribers"
+              placeholder="Search email or name"
+              value={admin.search}
+              onChange={(event) => admin.setSearch(event.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <p className="ml-auto hidden text-sm text-muted-foreground sm:block">
+            {admin.total.toLocaleString()} {admin.total === 1 ? "person" : "people"}
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-surface text-left text-xs font-semibold text-muted-foreground">
+              <tr>
+                <th scope="col" className="px-4 py-3">Email</th>
+                <th scope="col" className="px-4 py-3">Confirmed</th>
+                <th scope="col" className="hidden px-4 py-3 md:table-cell">Signed up from</th>
+                <th scope="col" className="hidden px-4 py-3 sm:table-cell">Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {admin.isLoading
+                ? [0, 1, 2, 3].map((row) => (
+                    <tr key={row}>
+                      <td colSpan={4} className="px-4 py-4"><Skeleton className="h-5 w-full" /></td>
+                    </tr>
+                  ))
+                : admin.subscribers.map((subscriber) => (
+                    <tr key={subscriber.id}>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-foreground">{subscriber.email}</p>
+                        {subscriber.name && <p className="text-xs text-muted-foreground">{subscriber.name}</p>}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge tone={subscriber.verification_status === "verified" ? "success" : "warning"}>
+                          {subscriber.verification_status === "verified" ? "confirmed" : "not confirmed"}
+                        </StatusBadge>
+                      </td>
+                      <td className="hidden max-w-xs truncate px-4 py-3 text-muted-foreground md:table-cell">
+                        {subscriber.referrer ? safePath(subscriber.referrer) : "—"}
+                      </td>
+                      <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground sm:table-cell">
+                        {format(new Date(subscriber.created_at), "d MMM yyyy")}
+                      </td>
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
+          {!admin.isLoading && !admin.subscribers.length && (
+            <p className="px-4 py-16 text-center text-muted-foreground">
+              {admin.isError ? "Subscribers couldn't be loaded." : admin.search ? "No one matches that search." : "No subscribers yet."}
+            </p>
+          )}
+        </div>
+        <Pagination
+          currentPage={admin.page}
+          totalPages={admin.totalPages}
+          onPageChange={admin.setPage}
+          isLoading={admin.isFetching}
+          className="mx-4 mb-4 pt-4"
+        />
+      </div>
+
+      <Dialog open={admin.sending} onOpenChange={(open) => !open && admin.closeSend()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Send an article</DialogTitle>
+            <DialogDescription>
+              Emails the article to every confirmed subscriber, with an unsubscribe link. This can&apos;t be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            id={formId}
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              admin.sendPost(String(data.get("postId")), String(data.get("subject") ?? "").trim());
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor={`${formId}-post`}>Article</Label>
+              <select
+                id={`${formId}-post`}
+                name="postId"
+                required
+                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <InputGroup>
-                  <InputLeftElement>
-                    <LuSearch />
-                  </InputLeftElement>
-                  <Input
-                    maxW={{ md: "320px" }}
-                    autoComplete="off"
-                    placeholder="Search subscribers..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </InputGroup>
-              </Stack>
-
-              {isFetching && (
-                <Center>
-                  <Loader />
-                </Center>
-              )}
-
-              {!isFetching && filteredNewsletters?.length > 0 ? (
-                <>
-                  <TableContainer>
-                    <Table mb={3} style={{ fontVariantNumeric: "normal" }}>
-                      <Thead
-                        px={4}
-                        py={4}
-                        mb={3}
-                        h={"50px"}
-                        rounded="lg"
-                        fontWeight="medium"
-                        fontSize="medium"
-                        style={{ textTransform: "none" }}
-                      >
-                        <Tr>
-                          <Th {...thStyles}>Id</Th>
-                          <Th {...thStyles}>Email</Th>
-                          <Th {...thStyles}>Name</Th>
-                          <Th {...thStyles}>Status</Th>
-                          <Th {...thStyles}>Verification</Th>
-                          <Th {...thStyles}>Referrer</Th>
-                          <Th {...thStyles}>Created At</Th>
-                        </Tr>
-                      </Thead>
-                      <Tbody borderColor={headerColor}>
-                        {filteredNewsletters &&
-                          filteredNewsletters.map((subscriber) => (
-                            <Tr key={subscriber.id}>
-                              <Td color={cellTextColor}>{subscriber.id}</Td>
-                              <Td>{subscriber.email}</Td>
-                              <Td>{subscriber.name || "-"}</Td>
-                              <Td>
-                                <Tag
-                                  size="sm"
-                                  textTransform={"capitalize"}
-                                  colorScheme={
-                                    subscriber.status === "subscribed"
-                                      ? "green"
-                                      : "red"
-                                  }
-                                >
-                                  {subscriber.status}
-                                </Tag>
-                              </Td>
-                              <Td>
-                                <Tag
-                                  size="sm"
-                                  textTransform={"capitalize"}
-                                  colorScheme={
-                                    subscriber.verification_status ===
-                                    "verified"
-                                      ? "green"
-                                      : "yellow"
-                                  }
-                                >
-                                  {subscriber.verification_status}
-                                </Tag>
-                              </Td>
-                              <Td>
-                                <Tooltip
-                                  hasArrow
-                                  label={subscriber.referrer}
-                                  rounded={"lg"}
-                                >
-                                  <Text as="span">
-                                    {shortenText(
-                                      subscriber.referrer || "-",
-                                      20
-                                    )}
-                                  </Text>
-                                </Tooltip>
-                              </Td>
-                              <Td>
-                                <Text
-                                  color={cellTextColor}
-                                  textTransform={"lowercase"}
-                                >
-                                  {format(
-                                    new Date(subscriber.created_at as Date),
-                                    "dd/MM/yyyy hh:mm a"
-                                  )}
-                                </Text>
-                              </Td>
-                            </Tr>
-                          ))}
-                      </Tbody>
-                    </Table>
-                  </TableContainer>
-                  <HStack py={4} justify={"center"}>
-                    <Pagination
-                      totalPages={data?.meta.totalPages || 0}
-                      currentPage={data?.meta?.page || 1}
-                      onPageChange={() => {}}
-                    />
-                  </HStack>
-                </>
-              ) : (
-                !isFetching && (
-                  <Center py={10}>
-                    <Text color="gray.500">No subscribers yet</Text>
-                  </Center>
-                )
-              )}
-            </CardBody>
-          </Card>
-        </Box>
-      </Box>
-    </PermissionGuard>
+                {admin.recentPosts.map((post) => (
+                  <option key={post!.post_id} value={post!.post_id}>
+                    {post!.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${formId}-subject`}>Subject</Label>
+              <Input id={`${formId}-subject`} name="subject" placeholder="Defaults to the article title" />
+            </div>
+            {admin.sendError && <p role="alert" className="text-sm text-destructive">{admin.sendError}</p>}
+          </form>
+          <DialogFooter>
+            <Button variant="outline" onClick={admin.closeSend} disabled={admin.isSending}>
+              Cancel
+            </Button>
+            <Button type="submit" form={formId} disabled={admin.isSending || !admin.recentPosts.length}>
+              {admin.isSending ? "Sending…" : "Send"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 };
+
+/** Referrer as a short path, without query strings (they can hold personal data). */
+function safePath(referrer: string) {
+  try {
+    const url = new URL(referrer);
+    return `${url.hostname}${url.pathname}`;
+  } catch {
+    return referrer;
+  }
+}
+
+export default DashboardNewsletterPage;

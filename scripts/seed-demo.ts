@@ -17,6 +17,7 @@ import {
   categories,
   comments,
   medias,
+  newsletterSubscribers,
   posts,
   postTags,
   roles,
@@ -641,6 +642,7 @@ async function remove() {
     console.log(`🗑️  Removed ${postIds.length} posts and ${authorIds.length} authors`);
   }
   await db.delete(medias).where(and(eq(medias.folder, DEMO_FOLDER), eq(medias.size, 0)));
+  await db.delete(newsletterSubscribers).where(like(newsletterSubscribers.email, `%@${DEMO_EMAIL_DOMAIN}`));
   // Categories and tags are left in place: real posts may already use them.
   console.log("✅ Demo content removed");
 }

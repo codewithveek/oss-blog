@@ -24,6 +24,8 @@ interface BlogPostEmailProps {
   siteName: string;
   siteDescription: string;
   previewText?: string;
+  /** Signed link that unsubscribes this recipient. */
+  unsubscribeUrl?: string;
 }
 
 export const BlogPostNewsletter = ({
@@ -31,6 +33,7 @@ export const BlogPostNewsletter = ({
   siteName,
   siteDescription,
   previewText,
+  unsubscribeUrl,
 }: BlogPostEmailProps) => {
   return (
     <Html>
@@ -86,6 +89,14 @@ export const BlogPostNewsletter = ({
             .
             <br />
             {siteDescription}
+            {unsubscribeUrl && (
+              <>
+                <br />
+                <Link href={unsubscribeUrl} style={{ color: "#667085" }}>
+                  Unsubscribe
+                </Link>
+              </>
+            )}
           </Text>
         </Container>
       </Body>
