@@ -41,6 +41,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   // Videos on the tutorials page, as a JSON array of { title, videoId }.
   tutorialVideos: { value: "[]", enabled: true, encrypted: false },
   resendApiKey: { value: "", enabled: true, encrypted: false },
+  // When on, new comments wait for a moderator before appearing.
+  commentModeration: { value: "", enabled: false, encrypted: false },
 };
 
 /**

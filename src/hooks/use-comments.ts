@@ -28,12 +28,12 @@ export function useComments(postId: string) {
 
   const { mutate, isPending: isPosting } = useMutation({
     mutationFn: (content: string) => createComment(postId, content),
-    onSuccess: () => {
+    onSuccess: (status) => {
       setDraft("");
-      toast.success("Comment posted");
+      toast.success(status === "pending" ? "Thanks! Your comment will appear once it's approved." : "Comment posted");
       queryClient.invalidateQueries({ queryKey });
     },
-    onError: () => toast.error("Your comment couldn't be posted. Try again."),
+    onError: (error) => toast.error(error.message),
   });
 
   useEffect(() => {

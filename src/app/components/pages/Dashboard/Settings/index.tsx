@@ -136,6 +136,12 @@ function GeneralSection({ form, onPick }: { form: SettingsForm; onPick: (field: 
         description="Default preview image for shared links, 1200 × 630. Without one, an image is generated."
         onPick={() => onPick("siteOpengraph")}
       />
+      <ToggleSetting
+        form={form}
+        name="commentModeration"
+        label="Hold comments for review"
+        description="New comments stay hidden until a moderator approves them in Comments."
+      />
     </>
   );
 }

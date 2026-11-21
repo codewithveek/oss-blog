@@ -94,19 +94,22 @@ test('owner permission bypass passes the authenticated user to the handler', asy
 test('comment pagination returns distinct pages and rejects invalid bounds', async () => {
   const comments = Array.from({ length: 25 }, (_, id) => ({ id }));
   let queryCount = 0;
+  let post = { id: 1, status: 'published', visibility: 'public' };
   const route = loadModule('src/app/api/posts/[slugOrPostId]/comments/route.ts', {
     '@/src/db': { db: {
       query: {
-        posts: { findFirst: async () => { queryCount++; return { id: 1 }; } },
+        posts: { findFirst: async () => { queryCount++; return post; } },
         comments: { findMany: async ({ limit, offset }) => comments.slice(offset, offset + limit) },
       },
-      select: () => ({ from: () => ({ where: async () => [{ count: comments.length }] }) }),
+      select: () => ({ from: () => ({ where: async () => [{ total: comments.length }] }) }),
     } },
-    '@/src/db/schemas/posts.sql': schemas,
-    '@/src/lib/auth/next-auth': {}, 'drizzle-orm': operators,
+    '@/src/db/schemas': { ...schemas, comments: { post_id: 'post_id', status: 'status' } },
+    '@/src/lib/auth/next-auth': {},
+    '@/src/lib/comments': {},
+    'drizzle-orm': { ...operators, and: (...a) => a, desc: (x) => x },
   });
-  const request = (query) => ({ url: `http://localhost/api/posts/example/comments?${query}` });
-  const params = { params: { slugOrPostId: 'example' } };
+  const request = (query) => ({ nextUrl: new URL(`http://localhost/api/posts/example/comments?${query}`) });
+  const params = { params: Promise.resolve({ slugOrPostId: 'example' }) };
   const first = await (await route.GET(request('page=1&limit=10'), params)).json();
   const second = await (await route.GET(request('page=2&limit=10'), params)).json();
   assert.equal(first.data[0].id, 0);
@@ -117,6 +120,9 @@ test('comment pagination returns distinct pages and rejects invalid bounds', asy
     assert.equal((await route.GET(request(query), params)).status, 400);
   }
   assert.equal(queryCount, count);
+  // Comments on drafts are not public.
+  post = { id: 1, status: 'draft', visibility: 'public' };
+  assert.equal((await route.GET(request('page=1'), params)).status, 404);
 });
 
 test('deleting a post invalidates both caches used by public post reads', async () => {
