@@ -1,50 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/src/db";
-import { medias } from "@/src/db/schemas";
-import { MediaType } from "@/src/types";
-import { eq } from "drizzle-orm";
-import { determineFileType } from "@/src/utils/upload";
 import { checkPermission } from "@/src/lib/auth/check-permission";
+import { getUploadedResource } from "@/src/lib/cloudinary";
+import { createMedia } from "@/src/lib/media";
+import { mediaFromCloudinary } from "@/src/lib/media/cloudinary-record";
 
+/**
+ * Adds a file the browser uploaded to Cloudinary to the library. The record
+ * is built from Cloudinary's own data for the public id, not from the
+ * request, so nobody can add a URL or size that wasn't really uploaded.
+ */
 export async function POST(request: NextRequest) {
-  return await checkPermission(
-    { requiredPermission: "media:upload" },
-    async () => {
-      try {
-        const data = await request.json();
+  return checkPermission({ requiredPermission: "media:upload" }, async () => {
+    const body = await request.json().catch(() => null);
+    const publicId = typeof body?.public_id === "string" ? body.public_id : "";
+    const resourceType = typeof body?.resource_type === "string" ? body.resource_type : "";
+    if (!publicId) return NextResponse.json({ error: "public_id is required" }, { status: 400 });
 
-        const result = await db.transaction(async (tx) => {
-          const [response] = await tx
-            .insert(medias)
-            .values({
-              name: data.original_filename,
-              url: data.secure_url,
-              type: determineFileType(data.format || data.resource_type),
-              size: data.bytes,
-              mime_type: data.format
-                ? `image/${data.format}`
-                : data.resource_type,
-              width: data.width,
-              height: data.height,
-              folder: data.folder,
-              caption: data.caption,
-              alt_text: data.alt_text || "",
-            })
-            .$returningId();
-          return await tx.query.medias.findFirst({
-            where: eq(medias.id, response.id),
-          });
-        });
+    const resource = await getUploadedResource(publicId, resourceType);
+    if (!resource) return NextResponse.json({ error: "That upload wasn't found on Cloudinary." }, { status: 404 });
 
-        return NextResponse.json(result);
-      } catch (error) {
-        console.log(error);
-
-        return NextResponse.json(
-          { error: "Failed to save media data" },
-          { status: 500 }
-        );
-      }
+    try {
+      const original = typeof body?.original_filename === "string" ? body.original_filename : undefined;
+      return NextResponse.json(await createMedia(mediaFromCloudinary(resource, original)));
+    } catch (error) {
+      console.error("Failed to save media:", error);
+      return NextResponse.json({ error: "Failed to save media data" }, { status: 500 });
     }
-  );
+  });
 }

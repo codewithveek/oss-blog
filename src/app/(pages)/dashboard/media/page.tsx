@@ -1,14 +1,10 @@
+import type { Metadata } from "next";
 import DashboardMediaPage from "@/src/app/components/pages/Dashboard/Medias";
-import { PermissionGuard } from "@/src/app/components/PermissionGuard";
-import { Metadata } from "next";
+import { requirePermission } from "@/src/lib/auth/require-permission";
 
-export const metadata: Metadata = {
-  title: "Dashboard | Medias",
-};
-export default function Page() {
-  return (
-    <PermissionGuard requiredPermission={"media:read"} shouldRedirect>
-      <DashboardMediaPage />
-    </PermissionGuard>
-  );
+export const metadata: Metadata = { title: "Media" };
+
+export default async function Page() {
+  await requirePermission("media:read");
+  return <DashboardMediaPage />;
 }

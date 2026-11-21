@@ -1,62 +1,31 @@
-import { FilterParams, MediaResponse } from "@/src/types";
-import {
-  Modal,
-  ModalOverlay,
-  ModalContent,
-  ModalHeader,
-  ModalCloseButton,
-  ModalBody,
-} from "@chakra-ui/react";
-import { Heading } from "@react-email/components";
-import { FC, PropsWithChildren } from "react";
-import Medias from ".";
+"use client";
+import { MediaPicker } from "@/src/components/dashboard/media/media-picker";
+import type { FilterParams, MediaResponse } from "@/src/types";
 
-interface MediaModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  maxSelection?: number;
-  defaultFilters?: Partial<FilterParams>;multiple?:boolean;
-  onSelect?: (media: MediaResponse | MediaResponse[]) => void;
-}
-export const MediaModal: FC<PropsWithChildren<MediaModalProps>> = ({
+/** Older name for MediaPicker, kept for existing callers. */
+export function MediaModal({
   isOpen,
   onClose,
+  multiple = true,
   maxSelection,
-  children,multiple,
-  defaultFilters = {},
+  defaultFilters,
   onSelect,
-}) => {
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  multiple?: boolean;
+  maxSelection?: number;
+  defaultFilters?: Partial<FilterParams>;
+  onSelect?: (media: MediaResponse | MediaResponse[]) => void;
+}) {
   return (
-    <Modal
-      isOpen={isOpen}
-      isCentered
+    <MediaPicker
+      open={isOpen}
       onClose={onClose}
-      size={{ base: "md", md: "3xl", lg: "5xl", xl: "6xl" }}
-      returnFocusOnClose={false}
-    >
-      <ModalOverlay />
-      <ModalContent>
-        <ModalHeader>
-          <Heading>Select Media</Heading>
-          <ModalCloseButton />
-        </ModalHeader>
-        <ModalBody px={{ base: 0, md: undefined }}>
-          {children ? (
-            children
-          ) : (
-            <>
-              <Medias multiple={multiple}
-                defaultFilters={defaultFilters}
-                maxSelection={maxSelection}
-                onSelect={(media: MediaResponse | MediaResponse[]) => {
-                  onSelect?.(media);
-                  onClose();
-                }}
-              />
-            </>
-          )}
-        </ModalBody>
-      </ModalContent>
-    </Modal>
+      multiple={multiple && maxSelection !== 1}
+      maxSelection={maxSelection}
+      defaultFilters={defaultFilters}
+      onSelect={(media) => onSelect?.(media)}
+    />
   );
-};
+}

@@ -7,6 +7,10 @@
 
 /* Dark styles follow the theme attribute on <html> (or a .dark ancestor). */
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+/* The ui components style orientation with data-horizontal / data-vertical;
+   Base UI marks it as data-orientation. */
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
 
 /*
  * Token contract: maps theme variables (see src/themes/<name>/theme.css) to
