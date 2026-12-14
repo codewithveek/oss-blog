@@ -1,7 +1,5 @@
 import { InferInsertModel, InferSelectModel } from "drizzle-orm";
 import { posts } from "@/src/db/schemas/posts.sql";
-import { Editor } from "@tiptap/react";
-import { IconType } from "react-icons";
 import {
   medias,
   newsletterSubscribers,
@@ -9,7 +7,6 @@ import {
   roles,
   users,
 } from "../db/schemas";
-import { useFormik } from "formik";
 import { ElementType } from "react";
 import { getPost, getPostForEditing } from "../lib/queries/post";
 import { getPosts } from "../lib/queries/posts";
@@ -60,13 +57,6 @@ export type PostSelectForEditing = Awaited<
   ReturnType<typeof getPostForEditing>
 >;
 
-export interface EditorActionItem {
-  id: string | number;
-  label: string;
-  command: ({ editor, open }: { editor?: Editor; open?: () => void }) => void;
-  icon: IconType;
-  active: (editor: Editor) => boolean;
-}
 export interface FilterParams {
   type?: MediaType;
   folder?: string;
@@ -86,39 +76,6 @@ export interface PaginatedResponse<T> {
     totalPages: number;
   };
 }
-export type EDITOR_CONTEXT_STATE = {
-  hasError: boolean;
-  editor: Editor | null;
-  setEditor: (editor: Editor | null) => void;
-  isSaving: boolean;
-  isDirty: boolean;
-  updateField: <K extends keyof PostInsert>(
-    key: K,
-    value: PostInsert[K],
-    shouldAutosave?: boolean,
-    updateSlug?: boolean
-  ) => void;
-  activePost: PostSelect | null;
-  setActivePost: (post: PostSelect | null) => void;
-  initialContent: string;
-  setInitialContent: (content: string) => void;
-  setEditorContent: (content: EDITOR_CONTEXT_STATE["content"]) => void;
-  savePost: () => void;
-  updatePost?: (key: keyof PostInsert, value: any) => void;
-  formik?: ReturnType<typeof useFormik<PostInsert>> | null;
-  markdownContent?: string;
-  content: {
-    text?: string;
-    html: string;
-  };
-  clearEditor: () => void;
-  setIsSaving?: (isSaving: boolean) => void;
-  isEditorReady: boolean;
-  meta: {
-    wordCount: number;
-    characterCount: number;
-  };
-};
 export interface NavItem extends NavItemWithoutPermission {}
 export interface NavItemWithoutPermission {
   icon?: ElementType;

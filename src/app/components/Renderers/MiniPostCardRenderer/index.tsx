@@ -6,7 +6,7 @@ import { PostCards } from "@/src/components/content/post-cards";
 import { Button } from "@/src/components/ui/button";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import { useLinkedPosts } from "@/src/hooks/use-linked-posts";
-import { SearchPostsComponent } from "@/src/lib/editor/nodes/MiniPostCard/SearchPostsComponent";
+import { PostPicker } from "@/src/components/editor/post-picker";
 
 interface MiniPostCardProps {
   isEditing?: boolean;
@@ -68,8 +68,10 @@ export const MiniPostCardRenderer = memo(function MiniPostCardRenderer({
 
       {showSearch ? (
         <div className="mt-3">
-          <SearchPostsComponent
-            onPostSelect={(post) => {
+          <PostPicker
+            autoFocus
+            exclude={postIds}
+            onSelect={(post) => {
               updateAttributes?.({ postIds: [...postIds, post?.post_id].join(",") });
               setShowSearch(false);
             }}

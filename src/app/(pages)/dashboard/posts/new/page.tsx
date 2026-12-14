@@ -1,53 +1,28 @@
-import { NewPostRedirect } from "@/src/app/components/pages/Dashboard/NewPostPage/NewPostRedirect";
-import { db } from "@/src/db";
-import { posts } from "@/src/db/schemas";
-import { checkPermission } from "@/src/lib/auth/check-permission";
-import { PostSelect } from "@/src/types";
-import { IdGenerator } from "@/src/utils";
-import { eq, sql } from "drizzle-orm";
-import { Metadata } from "next";
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { PenLineIcon } from "lucide-react";
+import { Button } from "@/src/components/ui/button";
+import { requirePermission } from "@/src/lib/auth/require-permission";
+import { createDraftPost } from "../actions";
 
-export const metadata: Metadata = {
-  title: "Dashboard | New Post",
-};
+export const metadata: Metadata = { title: "New post" };
+
+/** Start screen for a new post. The draft is only created on submit. */
 export default async function Page() {
-  let createdPost = null;
-
-  try {
-    const shortId = IdGenerator.bigIntId().substring(0, 10);
-
-    createdPost = (await checkPermission(
-      { requiredPermission: "posts:create" },
-      async (user) => {
-        const newPost = {
-          title: "Untitled post",
-          slug: "untitled-" + shortId,
-          author_id: user?.id as string,
-        };
-        const [insertResponse] = await db
-          .insert(posts)
-          .values(newPost)
-          .onDuplicateKeyUpdate({
-            set: {
-              slug: sql`slug`,
-            },
-          })
-          .$returningId();
-        return await db.query.posts.findFirst({
-          where: eq(posts.id, insertResponse.id),
-        });
-      },
-      true
-    )) as PostSelect;
-  } catch (error) {
-    console.error("Error creating post:", error);
-    return <div>Failed to create post</div>;
-  }
-
-  if (!createdPost) {
-    return <div>Failed to create post</div>;
-  }
-
-  redirect(`/dashboard/posts/new/${createdPost.post_id}`);
+  await requirePermission("posts:create");
+  return (
+    <div className="mx-auto flex max-w-md flex-col items-center py-24 text-center">
+      <span className="flex size-12 items-center justify-center rounded-full bg-muted text-brand">
+        <PenLineIcon className="size-6" />
+      </span>
+      <h1 className="mt-5 font-heading text-2xl font-semibold">Start a new post</h1>
+      <p className="mt-2 text-muted-foreground">
+        We&apos;ll create a private draft. Nothing is published until you choose to.
+      </p>
+      <form action={createDraftPost} className="mt-6">
+        <Button type="submit" size="lg">
+          Create draft
+        </Button>
+      </form>
+    </div>
+  );
 }

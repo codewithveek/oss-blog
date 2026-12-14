@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { MenuIcon } from "lucide-react";
 import NetworkAvailabiltyCheck from "@/src/app/components/NetworkAvailabiltyCheck";
 import { SiteLogo } from "@/src/components/site/site-logo";
@@ -22,6 +23,8 @@ export function DashboardShell({
 }) {
   const { collapsed, toggle } = useSidebarCollapsed();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // The post editor lays out its own full-height workspace.
+  const fullBleed = usePathname().startsWith("/dashboard/posts/edit/");
 
   return (
     <NetworkAvailabiltyCheck>
@@ -63,7 +66,13 @@ export function DashboardShell({
             collapsed ? "lg:pl-[4.75rem]" : "lg:pl-72"
           )}
         >
-          <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+          <main
+            className={
+              fullBleed ? "w-full" : "mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+            }
+          >
+            {children}
+          </main>
         </div>
       </div>
     </NetworkAvailabiltyCheck>

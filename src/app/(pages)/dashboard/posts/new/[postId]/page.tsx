@@ -1,22 +1,7 @@
-import NewPostPage from "@/src/app/components/pages/Dashboard/NewPostPage";
-import { PermissionGuard } from "@/src/app/components/PermissionGuard";
-import { getPostForEditing } from "@/src/lib/queries/post";
-import { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Dashboard | Create Post",
-};
+/** Old editor address; drafts now open at /dashboard/posts/edit/<id>. */
 export default async function Page(props: { params: Promise<{ postId: string }> }) {
-  const params = await props.params;
-  const postId = params.postId;
-  const post = await getPostForEditing(postId);
-
-  if (!post) {
-    return <div className=" font-bold text-xl text-center">Post not found</div>;
-  }
-  return (
-    <PermissionGuard requiredPermission={"posts:create"}>
-      <NewPostPage post={post as any} />;
-    </PermissionGuard>
-  );
+  const { postId } = await props.params;
+  redirect(`/dashboard/posts/edit/${encodeURIComponent(postId)}`);
 }

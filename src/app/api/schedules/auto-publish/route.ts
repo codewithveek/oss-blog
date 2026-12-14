@@ -1,35 +1,30 @@
-import { db } from "@/src/db";
-import { posts } from "@/src/db/schemas";
-import { eq } from "drizzle-orm";
+import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthorizedCronRequest } from "@/src/lib/cron/auth";
+import { publishDuePosts } from "@/src/lib/queries/scheduled-posts";
 
-export async function PUT(req: NextRequest) {
+export const dynamic = "force-dynamic";
+
+/**
+ * Publishes scheduled posts that are due. Call it every few minutes from a
+ * scheduler with `Authorization: Bearer <CRON_SECRET>` (Vercel Cron uses GET).
+ */
+async function handler(req: NextRequest) {
+  if (!isAuthorizedCronRequest(req.headers.get("authorization"))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
-    const { post_id } = (await req.json()) as { post_id: string };
-    if (!post_id) {
-      return NextResponse.json(
-        {
-          message: "post_id is required",
-        },
-        { status: 400 }
-      );
+    const published = await publishDuePosts();
+    if (published.length) {
+      revalidateTag("getPostWithCache", { expire: 0 });
+      revalidateTag("getPlainPostWithCache", { expire: 0 });
     }
-    await db
-      .update(posts)
-      .set({
-        status: "published",
-      })
-      .where(eq(posts.post_id, post_id));
-    return NextResponse.json({
-      message: "Post published successfully",
-    });
+    return NextResponse.json({ published });
   } catch (error) {
-    return NextResponse.json(
-      {
-        message: "Error publishing posts...",
-        error,
-      },
-      { status: 500 }
-    );
+    console.error("Auto-publish failed:", error);
+    return NextResponse.json({ error: "Auto-publish failed" }, { status: 500 });
   }
 }
+
+export const GET = handler;
+export const POST = handler;

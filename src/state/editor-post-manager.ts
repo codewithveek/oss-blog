@@ -11,6 +11,8 @@ type EditorPostManagerState = {
   isDirty: boolean;
   isSaving: boolean;
   hasError: boolean;
+  /** Why the last save failed, when the server said. */
+  error: string | null;
   lastUpdate: string | Date | null;
 };
 
@@ -40,6 +42,12 @@ function changedFields(draft: PostDraft, savedDraft: PostDraft) {
         value !== undefined && !isEqual(value, savedDraft[key as keyof PostDraft])
     )
   ) as Partial<PostDraft>;
+}
+
+/** The server's reason for refusing a save, if it gave one. */
+function saveErrorMessage(error: unknown) {
+  const data = (error as { response?: { data?: { message?: string; error?: string } } })?.response?.data;
+  return data?.message || data?.error || null;
 }
 
 function hasChanges(draft: PostDraft, savedDraft: PostDraft) {
@@ -80,11 +88,12 @@ export const useEditorPostManagerStore = create<
         lastUpdate: data.lastUpdate,
         isDirty: hasChanges(nextDraft, session.savedDraft),
         hasError: false,
+        error: null,
         isSaving: false,
       });
     } catch (error) {
       if (session !== activeSession) return;
-      set({ isDirty: true, hasError: true, isSaving: false });
+      set({ isDirty: true, hasError: true, error: saveErrorMessage(error), isSaving: false });
       console.error("Penstack couldn't save this draft:", error);
     }
   }
@@ -121,6 +130,7 @@ export const useEditorPostManagerStore = create<
     isDirty: false,
     isSaving: false,
     hasError: false,
+    error: null,
     lastUpdate: null,
 
     setPost: (post) => {
@@ -131,6 +141,7 @@ export const useEditorPostManagerStore = create<
         isDirty: false,
         isSaving: false,
         hasError: false,
+        error: null,
         lastUpdate: post?.updated_at || null,
       });
     },

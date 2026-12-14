@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { NewPostButton } from "./new-post-button";
 import { usePathname } from "next/navigation";
 import {
   ExternalLinkIcon,
@@ -10,7 +11,6 @@ import {
   MessageSquareIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
-  PenSquareIcon,
   SettingsIcon,
   TagsIcon,
   UsersIcon,
@@ -81,15 +81,11 @@ export function DashboardSidebar({
       {canCreatePost &&
         withTooltip(
           "New post",
-          <Link
-            href="/dashboard/posts/new"
-            onClick={onNavigate}
-            aria-label={collapsed ? "New post" : undefined}
-            className={buttonVariants({ className: cn("w-full", collapsed && "px-0") })}
-          >
-            <PenSquareIcon />
-            {!collapsed && "New post"}
-          </Link>
+          <NewPostButton
+            iconOnly={collapsed}
+            onSubmit={onNavigate}
+            className={cn("w-full", collapsed && "px-0")}
+          />
         )}
 
       <nav aria-label="Dashboard" className="flex-1 overflow-y-auto">

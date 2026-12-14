@@ -19,7 +19,8 @@ const POST_HTML_OPTIONS: sanitizeHtml.IOptions = {
     "*": ["id", "class", "style", "data-type", "data-variant", "data-color"],
     a: ["href", "target", "rel", "title"],
     img: ["src", "alt", "title", "width", "height", "loading"],
-    video: ["src", "controls", "poster", "width", "height"],
+    video: ["src", "controls", "poster", "width", "height", "preload", "playsinline"],
+    figure: ["data-size", "url", "type", "alt", "caption", "width", "height"],
     source: ["src", "type"],
     pre: ["language"],
     blockquote: ["variant"],
@@ -28,7 +29,7 @@ const POST_HTML_OPTIONS: sanitizeHtml.IOptions = {
     col: ["span", "style"],
     div: [
       "postids", "customtitle", "videoid", "title", "tweetid", "caption",
-      "username", "url", "type", "alt", "position", "width", "height",
+      "username", "url", "type", "alt", "position", "size", "width", "height",
     ],
   },
   allowedStyles: {

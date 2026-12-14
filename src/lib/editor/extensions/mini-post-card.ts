@@ -1,5 +1,5 @@
 import { mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
-import { MiniPostCard } from "../nodes/MiniPostCard/MiniPostCard";
+import { PostCardNodeView } from "@/src/components/editor/nodes/post-card-node";
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     post: {
@@ -37,7 +37,7 @@ export const PostCardExtension = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(MiniPostCard);
+    return ReactNodeViewRenderer(PostCardNodeView);
   },
 
   addCommands() {

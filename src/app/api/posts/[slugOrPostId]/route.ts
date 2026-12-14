@@ -12,9 +12,11 @@ import {
 import {
   calculateReadingTime,
   decodeAndSanitizeHtml,
+  generateSlug,
   stripHtml,
 } from "@/src/utils";
-import { or, eq } from "drizzle-orm";
+import { and, eq, like, ne, or } from "drizzle-orm";
+import { pickAvailableSlug } from "@/src/lib/editor/slug";
 import { canViewPost } from "@/src/lib/queries/post-by-path";
 import { getPostUpdate } from "@/src/lib/content/post-update";
 import { revalidateTag } from "next/cache";
@@ -76,9 +78,34 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ slugOrPos
           currentStatus: oldPost.status,
         });
         if ("error" in result) {
-          return NextResponse.json({ message: result.error }, { status: 403 });
+          return NextResponse.json({ message: result.error }, { status: /permission/.test(result.error) ? 403 : 400 });
         }
         const { update } = result;
+        if (update.slug && update.slug !== oldPost.slug) {
+          const base = update.slug;
+          const taken = await db
+            .select({ slug: posts.slug })
+            .from(posts)
+            .where(
+              and(
+                or(eq(posts.slug, base), like(posts.slug, `${base}-%`)),
+                ne(posts.id, oldPost.id)
+              )
+            );
+          const available = pickAvailableSlug(base, taken.map((row) => row.slug));
+          if (available !== base) {
+            // A URL made from the title gets the next free number; one typed
+            // by hand is refused, so the writer decides.
+            const fromTitle = typeof update.title === "string" && base === generateSlug(update.title);
+            if (!fromTitle) {
+              return NextResponse.json(
+                { message: "Another post already uses this URL" },
+                { status: 409 }
+              );
+            }
+            update.slug = available;
+          }
+        }
 
         await db
           .update(posts)

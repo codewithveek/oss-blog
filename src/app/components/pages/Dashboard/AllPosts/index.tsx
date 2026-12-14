@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import { NewPostButton } from "@/src/components/dashboard/new-post-button";
 import { format } from "date-fns";
-import { ExternalLinkIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, RotateCcwIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { ExternalLinkIcon, MoreHorizontalIcon, PencilIcon, RotateCcwIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { ConfirmDialog } from "@/src/components/dashboard/confirm-dialog";
 import { DashboardPageHeader } from "@/src/components/dashboard/page-header";
 import { PostStatusBadge } from "@/src/components/dashboard/status-badge";
@@ -37,10 +38,7 @@ export default function PostsDashboard() {
         description={list.isLoading ? undefined : `${list.total.toLocaleString()} ${list.total === 1 ? "post" : "posts"}`}
         actions={
           can("posts:create") && (
-            <Link href="/dashboard/posts/new" className={buttonVariants()}>
-              <PlusIcon />
-              New post
-            </Link>
+            <NewPostButton />
           )
         }
       />

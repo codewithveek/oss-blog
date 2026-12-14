@@ -1,7 +1,8 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import "./globals.css";
 import { fonts } from "../lib/fonts";
-import { ChakraProvider } from "../providers/chakra";
+import { AppProviders } from "../providers/app";
+import { colorSchemeScript } from "../lib/color-scheme";
 import ReactQueryClient from "../providers/react-query";
 import AuthProvider from "../providers/auth";
 import { getSession } from "../lib/auth/next-auth";
@@ -80,7 +81,12 @@ export default async function RootLayout({
     <html
       lang="en"
       className={`${fonts.body.variable} ${fonts.heading.variable}`}
+      // The head script sets data-theme before React hydrates.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: colorSchemeScript }} />
+      </head>
       <body>
         <AnalyticsProviders settings={siteSettings} />
         {/* Only public settings reach the browser; secrets stay on the server. */}
@@ -88,7 +94,7 @@ export default async function RootLayout({
           <ReactQueryClient>
             <AuthProvider session={session}>
               <NuqsProvider>
-                <ChakraProvider>{children}</ChakraProvider>
+                <AppProviders>{children}</AppProviders>
               </NuqsProvider>
             </AuthProvider>
           </ReactQueryClient>

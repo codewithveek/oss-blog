@@ -1,128 +1,60 @@
-import { Extension, Editor } from "@tiptap/react";
-import Suggestion from "@tiptap/suggestion";
+import { Extension } from "@tiptap/core";
+import { PluginKey } from "@tiptap/pm/state";
 import { ReactRenderer } from "@tiptap/react";
-import tippy from "tippy.js";
+import Suggestion from "@tiptap/suggestion";
+import { SlashMenu, type SlashMenuHandle, type SlashMenuProps } from "@/src/components/editor/slash-menu";
+import { filterBlocks, type EditorBlock } from "../../blocks";
 
-interface CommandListProps {
-  items: Array<{
-    title: string;
-    command: (props: { editor: Editor; range: any }) => void;
-  }>;
-  command: (props: { editor: Editor; range: any }) => void;
-}
+export const slashCommandKey = new PluginKey("slashCommand");
 
-const CommandList = ({ items, command }: CommandListProps) => {
-  return null;
-};
-
-export const PenstackSlashCommandExtension = Extension.create({
+/**
+ * Typing "/" opens a menu of blocks (see lib/editor/blocks). Keep typing to
+ * filter it; arrows and Enter pick one, Escape closes it. It stays out of
+ * code blocks and inline code, where a slash is just a slash.
+ */
+export const SlashCommand = Extension.create({
   name: "slashCommand",
-
-  addOptions() {
-    return {
-      suggestion: {
-        char: "/",
-        startOfLine: true,
-        items: ({ query }: { query: string }) => {
-          return [
-            {
-              title: "Heading 1",
-              command: ({ editor, range }: { editor: Editor; range: any }) => {
-                editor
-                  .chain()
-                  .focus()
-                  .deleteRange(range)
-                  .setNode("heading", { level: 1 })
-                  .run();
-              },
-            },
-            {
-              title: "Heading 2",
-              command: ({ editor, range }: { editor: Editor; range: any }) => {
-                editor
-                  .chain()
-                  .focus()
-                  .deleteRange(range)
-                  .setNode("heading", { level: 2 })
-                  .run();
-              },
-            },
-            {
-              title: "Bullet List",
-              command: ({ editor, range }: { editor: Editor; range: any }) => {
-                editor
-                  .chain()
-                  .focus()
-                  .deleteRange(range)
-                  .toggleBulletList()
-                  .run();
-              },
-            },
-            {
-              title: "Numbered List",
-              command: ({ editor, range }: { editor: Editor; range: any }) => {
-                editor
-                  .chain()
-                  .focus()
-                  .deleteRange(range)
-                  .toggleOrderedList()
-                  .run();
-              },
-            },
-          ].filter((item) =>
-            item.title.toLowerCase().includes(query.toLowerCase())
-          );
-        },
-        render: () => {
-          let component: ReactRenderer | null = null;
-          let popup: any | null = null;
-
-          return {
-            onStart: (props: any) => {
-              component = new ReactRenderer(CommandList, {
-                props,
-                editor: props.editor,
-              });
-
-              popup = tippy("body", {
-                getReferenceClientRect: props.clientRect,
-                appendTo: () => document.body,
-                content: component.element,
-                showOnCreate: true,
-                interactive: true,
-                trigger: "manual",
-                placement: "bottom-start",
-              });
-            },
-            onUpdate: (props: any) => {
-              component?.updateProps(props);
-
-              popup?.[0].setProps({
-                getReferenceClientRect: props.clientRect,
-              });
-            },
-            onKeyDown: (props: any) => {
-              if (props.event.key === "Escape") {
-                popup?.[0].hide();
-                return true;
-              }
-              return false;
-            },
-            onExit: () => {
-              popup?.[0].destroy();
-              component?.destroy();
-            },
-          };
-        },
-      },
-    };
-  },
 
   addProseMirrorPlugins() {
     return [
-      Suggestion({
+      Suggestion<EditorBlock, EditorBlock>({
         editor: this.editor,
-        ...this.options.suggestion,
+        pluginKey: slashCommandKey,
+        char: "/",
+        allowSpaces: false,
+        placement: "bottom-start",
+        offset: { mainAxis: 8 },
+        allow: ({ state, range }) => {
+          const $from = state.doc.resolve(range.from);
+          if ($from.parent.type.spec.code) return false;
+          return !$from.marks().some((mark) => mark.type.name === "code");
+        },
+        items: ({ query }) => filterBlocks(query),
+        command: ({ editor, range, props: block }) => block.run(editor, range),
+        render: () => {
+          let renderer: ReactRenderer<SlashMenuHandle, SlashMenuProps> | null = null;
+          let unmount: (() => void) | null = null;
+
+          return {
+            onStart: (props) => {
+              renderer = new ReactRenderer(SlashMenu, {
+                props: { items: props.items, query: props.query, onSelect: props.command },
+                editor: props.editor,
+              });
+              unmount = props.mount(renderer.element as HTMLElement);
+            },
+            onUpdate: (props) => {
+              renderer?.updateProps({ items: props.items, query: props.query, onSelect: props.command });
+            },
+            onKeyDown: ({ event }) => renderer?.ref?.onKeyDown(event) ?? false,
+            onExit: () => {
+              unmount?.();
+              renderer?.destroy();
+              unmount = null;
+              renderer = null;
+            },
+          };
+        },
       }),
     ];
   },

@@ -46,5 +46,23 @@ export function getPostUpdate(
   if (update.status !== undefined && !["draft", "published", "deleted"].includes(String(update.status))) {
     return { error: "Unknown status" };
   }
+  if ("slug" in update) {
+    const slug = typeof update.slug === "string" ? update.slug.trim() : "";
+    if (!slug) return { error: "The post URL can't be empty" };
+    if (slug.length > 255) return { error: "The post URL is too long" };
+    if (!/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(slug)) {
+      return { error: "The post URL may only use letters, numbers and single dashes" };
+    }
+    update.slug = slug;
+  }
+  // A schedule publishes the post later, so it needs the same permission.
+  if (update.scheduled_at) {
+    if (Number.isNaN(new Date(update.scheduled_at as string | Date).getTime())) {
+      return { error: "Invalid schedule date" };
+    }
+    if (!permissions.includes("posts:publish")) {
+      return { error: "You don't have permission to schedule posts" };
+    }
+  }
   return { update };
 }

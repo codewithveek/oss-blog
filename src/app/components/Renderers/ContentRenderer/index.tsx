@@ -7,6 +7,7 @@ import parse, {
 } from "html-react-parser";
 import { Callout, isCalloutVariant } from "@/src/components/content/callout";
 import { CodeBlock } from "@/src/components/content/code-block";
+import { MediaFigure } from "@/src/components/content/media-figure";
 import { PostCards } from "@/src/components/content/post-cards";
 import { TweetEmbed } from "@/src/components/content/tweet-embed";
 import { YouTubeEmbed } from "@/src/components/content/youtube-embed";
@@ -57,6 +58,24 @@ export const ContentRenderer: React.FC<ContentRendererProps> = memo(
         }
 
         switch (attrs["data-type"]) {
+          case "media": {
+            // New posts store a <figure> with the media inside; older ones an
+            // empty <div> carrying the attributes. Both render from attributes.
+            const url = attrs.url || findMediaSrc(domNode);
+            return url ? (
+              <MediaFigure
+                url={url}
+                type={attrs.type}
+                alt={attrs.alt}
+                caption={attrs.caption}
+                size={attrs["data-size"] || attrs.size}
+                width={attrs.width}
+                height={attrs.height}
+              />
+            ) : (
+              <></>
+            );
+          }
           case "post-card": {
             const posts = (attrs.postids || "")
               .split(",")
@@ -121,6 +140,16 @@ export const ContentRenderer: React.FC<ContentRendererProps> = memo(
   }
 );
 ContentRenderer.displayName = "ContentRenderer";
+
+/** The src of the first image or video inside a node. */
+function findMediaSrc(node: Element): string | undefined {
+  for (const child of node.children) {
+    if (!(child instanceof Element)) continue;
+    if ((child.name === "img" || child.name === "video") && child.attribs.src) return child.attribs.src;
+    const found = findMediaSrc(child);
+    if (found) return found;
+  }
+}
 
 /** Plain text of a parsed node, e.g. the code inside a highlighted block. */
 function textContent(node: DOMNode): string {
