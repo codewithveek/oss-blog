@@ -2,8 +2,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadModule } = require('./helpers.cjs');
 
-const { parseMediaFilters, sanitizeFolder, parseMediaUpdate, isHttpUrl } = loadModule('src/lib/media/filters.ts');
-const { mediaFromCloudinary, mediaTypeOf, mimeTypeOf } = loadModule('src/lib/media/cloudinary-record.ts');
+const { parseMediaFilters, parseMediaUpdate } = loadModule('src/lib/media/filters.ts');
+const { isUploadKey, mediaTypeForMime, parseDimension, uploadFolder } = loadModule('src/lib/media/upload-rules.ts');
+const { mediaFromStoredFile } = loadModule('src/lib/media/upload-record.ts');
+const { isPublicAddress, isAllowedPort } = loadModule('src/lib/media/network.ts');
 
 test('media filters fall back to safe defaults for unknown values', () => {
   const filters = parseMediaFilters(new URLSearchParams('sortBy=password&sortOrder=sideways&limit=100000&page=-3&type=exe'));
@@ -19,14 +21,6 @@ test('media filters fall back to safe defaults for unknown values', () => {
   });
 });
 
-test('upload folders are limited to plain path names', () => {
-  assert.equal(sanitizeFolder('blog/2026'), 'blog/2026');
-  assert.equal(sanitizeFolder('/covers/'), 'covers');
-  assert.equal(sanitizeFolder('../secrets'), 'uploads');
-  assert.equal(sanitizeFolder('a b'), 'uploads');
-  assert.equal(sanitizeFolder(null), 'uploads');
-});
-
 test('media edits keep only name, alt text and caption', () => {
   assert.deepEqual(
     JSON.parse(JSON.stringify(parseMediaUpdate({ name: ' Cat ', alt_text: 'A cat', url: 'https://evil.example', size: 1 }))),
@@ -38,33 +32,54 @@ test('media edits keep only name, alt text and caption', () => {
   assert.equal(parseMediaUpdate(null), null);
 });
 
-test('URL import accepts only http(s) addresses', () => {
-  assert.equal(isHttpUrl('https://example.com/a.jpg'), true);
-  assert.equal(isHttpUrl('file:///etc/passwd'), false);
-  assert.equal(isHttpUrl('data:text/plain,hi'), false);
-  assert.equal(isHttpUrl('not a url'), false);
+test('only the allowed file types can be uploaded, SVG excluded', () => {
+  assert.equal(mediaTypeForMime('image/png'), 'image');
+  assert.equal(mediaTypeForMime('video/mp4; codecs=avc1'), 'video');
+  assert.equal(mediaTypeForMime('audio/mpeg'), 'audio');
+  assert.equal(mediaTypeForMime('application/pdf'), 'pdf');
+  assert.equal(mediaTypeForMime('image/svg+xml'), null);
+  assert.equal(mediaTypeForMime('text/html'), null);
+  assert.equal(mediaTypeForMime(undefined), null);
 });
 
-test('Cloudinary uploads map to the right media type and MIME type', () => {
-  assert.equal(mediaTypeOf({ resource_type: 'image', format: 'pdf' }), 'pdf');
-  assert.equal(mediaTypeOf({ resource_type: 'video', format: 'mp4' }), 'video');
-  assert.equal(mediaTypeOf({ resource_type: 'video', format: 'mp3' }), 'audio');
-  assert.equal(mediaTypeOf({ resource_type: 'raw', public_id: 'a.docx' }), 'doc');
-  assert.equal(mimeTypeOf({ resource_type: 'video', format: 'mp4', public_id: 'a' }), 'video/mp4');
-  assert.equal(mimeTypeOf({ resource_type: 'image', format: 'jpg', public_id: 'a' }), 'image/jpeg');
-  assert.equal(mimeTypeOf({ resource_type: 'video', format: 'mp3', public_id: 'a' }), 'audio/mpeg');
-  assert.equal(mimeTypeOf({ resource_type: 'raw', public_id: 'docs/report.docx' }),
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+test('only keys handed out for uploads can be added to the library', () => {
+  assert.match(uploadFolder(new Date(Date.UTC(2026, 0, 5))), /^uploads\/2026\/01$/);
+  assert.equal(isUploadKey('uploads/2026/12/photo-a1b2c3d4.jpg'), true);
+  assert.equal(isUploadKey('uploads/2026/12/café-a1b2c3d4.png'), true);
+  assert.equal(isUploadKey('private/backup.sql'), false);
+  assert.equal(isUploadKey('uploads/2026/12/../../secrets.txt'), false);
+  assert.equal(isUploadKey('uploads/2026/12/a/b.jpg'), false);
+  assert.equal(isUploadKey(42), false);
+  assert.equal(parseDimension('1600'), 1600);
+  assert.equal(parseDimension(-1), null);
+  assert.equal(parseDimension('1e9'), null);
 });
 
-test('library records come from Cloudinary data', () => {
-  const record = mediaFromCloudinary({
-    public_id: 'uploads/cat_x1y2', secure_url: 'https://res.cloudinary.com/demo/image/upload/cat.jpg',
-    resource_type: 'image', format: 'jpg', bytes: 1234, width: 800, height: 600, original_filename: 'cat',
-  }, '  ');
-  assert.equal(record.name, 'cat');
-  assert.equal(record.folder, 'uploads');
+test('library records use the type and size storage reports', () => {
+  const record = mediaFromStoredFile(
+    { id: 'uploads/2026/12/cat-a1b2c3d4.jpg', storageKey: 'uploads/2026/12/cat-a1b2c3d4.jpg', url: 'https://media.example.com/uploads/2026/12/cat-a1b2c3d4.jpg', publicUrl: 'https://media.example.com/uploads/2026/12/cat-a1b2c3d4.jpg', size: 1234, contentType: 'image/jpeg' },
+    { width: 800, height: 600 }
+  );
+  assert.equal(record.name, 'cat.jpg');
+  assert.equal(record.type, 'image');
   assert.equal(record.mime_type, 'image/jpeg');
-  assert.equal(record.size, 1234);
-  assert.equal(mediaFromCloudinary({ public_id: 'x', secure_url: 'u', resource_type: 'image', bytes: 1 }, 'My photo').name, 'My photo');
+  assert.equal(record.folder, 'uploads/2026/12');
+  assert.equal(record.width, 800);
+  assert.equal(record.url, 'https://media.example.com/uploads/2026/12/cat-a1b2c3d4.jpg');
+  const pdf = mediaFromStoredFile({ id: 'uploads/2026/12/r.pdf', url: 'u', size: 9, contentType: 'application/pdf' }, { name: 'Report', width: 5, height: 5 });
+  assert.equal(pdf.name, 'Report');
+  assert.equal(pdf.width, null);
+  assert.equal(mediaFromStoredFile({ id: 'x', url: 'u', size: 1, contentType: 'text/html' }), null);
+});
+
+test('link imports refuse private, local and metadata addresses', () => {
+  for (const address of ['127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:10.0.0.1']) {
+    assert.equal(isPublicAddress(address), false, address);
+  }
+  for (const address of ['93.184.216.34', '1.1.1.1', '2606:4700:4700::1111']) {
+    assert.equal(isPublicAddress(address), true, address);
+  }
+  assert.equal(isPublicAddress('not-an-ip'), false);
+  assert.equal(isAllowedPort(new URL('https://example.com/a.jpg')), true);
+  assert.equal(isAllowedPort(new URL('http://example.com:8080/a.jpg')), false);
 });

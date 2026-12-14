@@ -15,57 +15,20 @@ export async function listMediaFolders() {
   return data.data ?? [];
 }
 
-type UploadSignature = { signature: string; timestamp: number; folder: string; cloudName: string; apiKey: string };
-
 /**
- * Uploads a file straight from the browser to Cloudinary with a signature
- * from our server, then adds it to the library.
+ * Adds a file the browser just uploaded to storage to the library. The
+ * upload itself goes through FluxMedia (see useMediaUpload).
  */
-export async function uploadMediaFile(file: File, options: { folder?: string; onProgress?: (percent: number) => void } = {}) {
-  let signature: UploadSignature;
+export async function addUploadToLibrary(input: { storageKey: string; name?: string; width?: number; height?: number }) {
   try {
-    ({ data: signature } = await axios.get<UploadSignature>(
-      `/api/upload/signature?${objectToQueryParams({ folder: options.folder })}`
-    ));
-  } catch (error) {
-    throw new Error(getErrorMessage(error, "Uploads aren't available right now."));
-  }
-
-  const form = new FormData();
-  form.append("file", file);
-  form.append("api_key", signature.apiKey);
-  form.append("timestamp", String(signature.timestamp));
-  form.append("signature", signature.signature);
-  form.append("folder", signature.folder);
-
-  let uploaded: { public_id: string; resource_type: string };
-  try {
-    // A separate axios call without our baseURL: this goes to Cloudinary.
-    ({ data: uploaded } = await axios.post(`https://api.cloudinary.com/v1_1/${signature.cloudName}/auto/upload`, form, {
-      baseURL: "",
-      withCredentials: false,
-      onUploadProgress: (event) => {
-        if (event.total) options.onProgress?.(Math.round((event.loaded / event.total) * 100));
-      },
-    }));
-  } catch (error) {
-    const message = axios.isAxiosError(error) ? error.response?.data?.error?.message : undefined;
-    throw new Error(message || `${file.name} couldn't be uploaded.`);
-  }
-
-  try {
-    const { data } = await axios.post<MediaResponse>("/api/upload", {
-      public_id: uploaded.public_id,
-      resource_type: uploaded.resource_type,
-      original_filename: file.name.replace(/\.[^.]+$/, ""),
-    });
+    const { data } = await axios.post<MediaResponse>("/api/upload", input);
     return data;
   } catch (error) {
-    throw new Error(getErrorMessage(error, `${file.name} was uploaded but couldn't be added to the library.`));
+    throw new Error(getErrorMessage(error, "Uploaded, but couldn't be added to the library."));
   }
 }
 
-export async function uploadMediaFromUrl(input: { url: string; filename?: string; folder?: string }) {
+export async function uploadMediaFromUrl(input: { url: string; filename?: string }) {
   try {
     const { data } = await axios.post<MediaResponse>("/api/upload/url", input);
     return data;
@@ -83,14 +46,17 @@ export async function updateMedia(id: number, changes: { name?: string; alt_text
   }
 }
 
-export async function getMediaCoverUses(id: number) {
-  const { data } = await axios.get<{ coverUses: number }>(`/api/media/${id}`);
-  return data.coverUses;
+export type MediaUsage = { coverUses: number; contentUses: number; inStorage: boolean };
+
+export async function getMediaUsage(id: number) {
+  const { data } = await axios.get<MediaUsage>(`/api/media/${id}`);
+  return data;
 }
 
 export async function deleteMedia(id: number) {
   try {
-    await axios.delete(`/api/media/${id}`);
+    const { data } = await axios.delete<{ fileDeleted: boolean }>(`/api/media/${id}`);
+    return data;
   } catch (error) {
     throw new Error(getErrorMessage(error, "The file couldn't be removed."));
   }

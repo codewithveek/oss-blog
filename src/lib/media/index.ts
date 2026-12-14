@@ -40,6 +40,14 @@ export async function listFolders() {
   return rows.map((row) => row.folder!).filter(Boolean);
 }
 
+export async function findMediaByUrl(url: string) {
+  return db.query.medias.findFirst({ where: eq(medias.url, url) });
+}
+
+export async function getMedia(id: number) {
+  return db.query.medias.findFirst({ where: eq(medias.id, id) });
+}
+
 export async function createMedia(record: MediaInsert) {
   const [{ id }] = await db.insert(medias).values(record).$returningId();
   return db.query.medias.findFirst({ where: eq(medias.id, id) });
@@ -52,8 +60,8 @@ export async function updateMedia(id: number, changes: MediaUpdate) {
 }
 
 /**
- * Removes a file from the library and clears it as a cover. The file stays
- * on Cloudinary, so images already placed inside articles keep working.
+ * Removes a file from the library and clears it as a cover. Deleting the
+ * stored file itself is the caller's choice (see getMediaUsage).
  */
 export async function deleteMedia(id: number) {
   return db.transaction(async (tx) => {
@@ -68,11 +76,14 @@ export async function deleteMedia(id: number) {
   });
 }
 
-/** How many articles use a file as their cover. */
-export async function countCoverUses(id: number) {
-  const [{ count }] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(posts)
-    .where(eq(posts.featured_image_id, id));
-  return Number(count);
+/**
+ * Where a file is used: as a cover, and inside article bodies (any post,
+ * draft or deleted included, whose content mentions its address).
+ */
+export async function getMediaUsage(media: { id: number; url: string }) {
+  const [[covers], [inContent]] = await Promise.all([
+    db.select({ count: sql<number>`count(*)` }).from(posts).where(eq(posts.featured_image_id, media.id)),
+    db.select({ count: sql<number>`count(*)` }).from(posts).where(sql`instr(${posts.content}, ${media.url}) > 0`),
+  ]);
+  return { coverUses: Number(covers.count), contentUses: Number(inContent.count) };
 }

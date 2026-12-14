@@ -1,21 +1,22 @@
 "use client";
 import { useId } from "react";
-import { AlertCircleIcon, CheckCircle2Icon, LinkIcon, UploadCloudIcon, XIcon } from "lucide-react";
+import { AlertCircleIcon, CheckCircle2Icon, LinkIcon, RotateCwIcon, UploadCloudIcon, XIcon } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
 import { Spinner } from "@/src/components/ui/spinner";
 import { MAX_UPLOAD_BYTES, useMediaUpload, useMediaUrlImport, type QueuedFile } from "@/src/hooks/use-media-upload";
 import { cn } from "@/src/lib/utils";
-import type { MediaResponse } from "@/src/types";
+import type { MediaResponse, MediaType } from "@/src/types";
 import { formatBytes } from "@/src/utils";
 import { MediaTypeIcon } from "./media-tile";
 
-type Props = { folder?: string; onUploaded?: (media: MediaResponse[]) => void };
+type Props = { onUploaded?: (media: MediaResponse[]) => void };
 
-/** Drop zone with a queue showing each file's upload progress. */
-export function MediaUploader({ folder, onUploaded }: Props) {
-  const upload = useMediaUpload({ folder, onUploaded });
+/** Drop zone; files upload as soon as they're added, each with its own progress. */
+export function MediaUploader({ onUploaded }: Props) {
+  const upload = useMediaUpload({ onUploaded });
+  const hasFinished = upload.queue.some((item) => item.status === "done" || item.status === "failed");
 
   return (
     <div className="space-y-4">
@@ -24,8 +25,7 @@ export function MediaUploader({ folder, onUploaded }: Props) {
           className: cn(
             "flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-background px-6 py-12 text-center transition outline-none",
             "hover:border-primary/60 hover:bg-surface focus-visible:ring-3 focus-visible:ring-ring/50",
-            upload.isDragActive && "border-primary bg-primary/5",
-            upload.isUploading && "pointer-events-none opacity-60"
+            upload.isDragActive && "border-primary bg-primary/5"
           ),
         })}
       >
@@ -46,34 +46,41 @@ export function MediaUploader({ folder, onUploaded }: Props) {
 
       {upload.queue.length > 0 && (
         <div className="space-y-3">
-          <ul className="space-y-2">
+          <ul className="space-y-2" aria-live="polite">
             {upload.queue.map((item) => (
-              <QueueItem key={item.id} item={item} disabled={upload.isUploading} onRemove={() => upload.remove(item.id)} />
+              <QueueItem
+                key={item.id}
+                item={item}
+                onRetry={() => upload.retry(item)}
+                onRemove={() => upload.remove(item.id)}
+              />
             ))}
           </ul>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={upload.clear} disabled={upload.isUploading}>
-              Clear
-            </Button>
-            <Button onClick={upload.uploadAll} disabled={upload.isUploading || !upload.pendingCount}>
-              {upload.isUploading ? (
-                <>
-                  <Spinner /> Uploading…
-                </>
-              ) : (
-                `Upload ${upload.pendingCount === 1 ? "1 file" : `${upload.pendingCount} files`}`
-              )}
-            </Button>
-          </div>
+          {hasFinished && !upload.isUploading && (
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" onClick={upload.clear}>
+                Clear list
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function QueueItem({ item, disabled, onRemove }: { item: QueuedFile; disabled: boolean; onRemove: () => void }) {
+const statusText: Record<QueuedFile["status"], string> = {
+  waiting: "Waiting",
+  uploading: "Uploading",
+  saving: "Adding to library",
+  done: "Uploaded",
+  failed: "Failed",
+};
+
+function QueueItem({ item, onRetry, onRemove }: { item: QueuedFile; onRetry: () => void; onRemove: () => void }) {
   const kind = item.file.type.split("/")[0];
-  const type = item.file.type === "application/pdf" ? "pdf" : ["image", "video", "audio"].includes(kind) ? kind : "doc";
+  const type: MediaType = item.file.type === "application/pdf" ? "pdf" : kind === "image" || kind === "video" || kind === "audio" ? kind : "doc";
+  const busy = item.status === "uploading" || item.status === "saving";
   return (
     <li className="flex items-center gap-3 rounded-xl border bg-background p-3">
       <div className="size-10 shrink-0 overflow-hidden rounded-lg bg-surface">
@@ -82,7 +89,7 @@ function QueueItem({ item, disabled, onRemove }: { item: QueuedFile; disabled: b
           <img src={item.preview} alt="" className="size-full object-cover" />
         ) : (
           <div className="flex size-full items-center justify-center text-subtle-foreground">
-            <MediaTypeIcon type={type as "doc"} className="size-5" />
+            <MediaTypeIcon type={type} className="size-5" />
           </div>
         )}
       </div>
@@ -94,30 +101,33 @@ function QueueItem({ item, disabled, onRemove }: { item: QueuedFile; disabled: b
         {item.status === "failed" ? (
           <p role="alert" className="mt-1 text-xs text-destructive">{item.error}</p>
         ) : (
-          <div
-            role="progressbar"
-            aria-label={`${item.file.name} upload`}
-            aria-valuenow={item.progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
-          >
-            <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${item.progress}%` }} />
+          <div className="mt-2 flex items-center gap-3">
+            <div
+              role="progressbar"
+              aria-label={`${item.file.name}: ${statusText[item.status]}`}
+              aria-valuenow={item.progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+            >
+              <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${item.progress}%` }} />
+            </div>
+            <span className="w-28 shrink-0 text-right text-xs text-muted-foreground">
+              {item.status === "uploading" ? `${item.progress}%` : statusText[item.status]}
+            </span>
           </div>
         )}
       </div>
-      {item.status === "done" ? (
-        <CheckCircle2Icon aria-label="Uploaded" className="size-5 shrink-0 text-success" />
-      ) : item.status === "failed" ? (
-        <AlertCircleIcon aria-label="Failed" className="size-5 shrink-0 text-destructive" />
-      ) : null}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Remove ${item.file.name}`}
-        onClick={onRemove}
-        disabled={disabled || item.status === "uploading"}
-      >
+      {item.status === "done" && <CheckCircle2Icon aria-label="Uploaded" className="size-5 shrink-0 text-success" />}
+      {item.status === "failed" && (
+        <>
+          <AlertCircleIcon aria-hidden className="size-5 shrink-0 text-destructive" />
+          <Button variant="ghost" size="icon-sm" aria-label={`Retry ${item.file.name}`} onClick={onRetry}>
+            <RotateCwIcon />
+          </Button>
+        </>
+      )}
+      <Button variant="ghost" size="icon-sm" aria-label={`Remove ${item.file.name}`} onClick={onRemove} disabled={busy}>
         <XIcon />
       </Button>
     </li>
@@ -125,8 +135,8 @@ function QueueItem({ item, disabled, onRemove }: { item: QueuedFile; disabled: b
 }
 
 /** Copies a file from a public web address into the library. */
-export function MediaUrlImport({ folder, onUploaded }: Props) {
-  const { importUrl, isImporting, error } = useMediaUrlImport({ folder, onUploaded });
+export function MediaUrlImport({ onUploaded }: Props) {
+  const { importUrl, isImporting, error } = useMediaUrlImport({ onUploaded });
   const formId = useId();
   return (
     <form

@@ -67,11 +67,11 @@ function PickerBody({ onClose, onSelect, multiple = false, maxSelection, default
         <MediaLibrary library={library} onUploadClick={can("media:upload") ? () => setTab("upload") : undefined} />
       </TabsContent>
       <TabsContent value="upload" className="min-h-0 overflow-y-auto p-5">
-        <MediaUploader folder={defaultFilters?.folder} onUploaded={onUploaded} />
+        <MediaUploader onUploaded={onUploaded} />
       </TabsContent>
       <TabsContent value="url" className="min-h-0 overflow-y-auto p-5">
         <div className="mx-auto max-w-lg">
-          <MediaUrlImport folder={defaultFilters?.folder} onUploaded={onUploaded} />
+          <MediaUrlImport onUploaded={onUploaded} />
         </div>
       </TabsContent>
 

@@ -3,7 +3,6 @@ import type { MediaType } from "@/src/types";
 export const MEDIA_TYPES = ["image", "video", "audio", "pdf", "doc"] as const satisfies readonly MediaType[];
 const SORT_COLUMNS = ["created_at", "name", "size"] as const;
 export const MAX_MEDIA_PAGE_SIZE = 60;
-export const DEFAULT_MEDIA_FOLDER = "uploads";
 
 export type MediaFilters = {
   page: number;
@@ -30,12 +29,6 @@ export function parseMediaFilters(params: URLSearchParams): MediaFilters {
   };
 }
 
-/** A folder name safe to sign for Cloudinary: letters, digits, "-", "_" and "/" only. */
-export function sanitizeFolder(folder: string | null | undefined) {
-  const cleaned = (folder ?? "").trim().replace(/^\/+|\/+$/g, "");
-  return /^[\w-]+(\/[\w-]+)*$/.test(cleaned) && cleaned.length <= 64 ? cleaned : DEFAULT_MEDIA_FOLDER;
-}
-
 /** Fields people can change on a library item, with their limits. */
 const EDITABLE_FIELDS = { name: 255, alt_text: 255, caption: 255 } as const;
 export type MediaUpdate = Partial<Record<keyof typeof EDITABLE_FIELDS, string>>;
@@ -54,13 +47,3 @@ export function parseMediaUpdate(body: unknown): MediaUpdate | null {
   return Object.keys(update).length ? update : null;
 }
 
-/** True for http(s) URLs only; the URL import must not read other schemes. */
-export function isHttpUrl(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:";
-  } catch {
-    return false;
-  }
-}

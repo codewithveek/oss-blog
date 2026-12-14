@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 import {
   deleteMedia,
-  getMediaCoverUses,
+  getMediaUsage,
   listMedia,
   listMediaFolders,
   updateMedia,
@@ -83,9 +83,9 @@ export function useMediaLibrary({ selectable = false, multiple = false, maxSelec
   const items = media.data?.data ?? [];
   const details = items.find((item) => item.id === detailsId) ?? null;
 
-  const coverUses = useQuery({
-    queryKey: ["media-cover-uses", detailsId],
-    queryFn: () => getMediaCoverUses(detailsId!),
+  const usage = useQuery({
+    queryKey: ["media-usage", detailsId],
+    queryFn: () => getMediaUsage(detailsId!),
     enabled: detailsId !== null,
   });
 
@@ -105,8 +105,13 @@ export function useMediaLibrary({ selectable = false, multiple = false, maxSelec
 
   const remove = useMutation({
     mutationFn: deleteMedia,
-    onSuccess: (_, id) => {
-      toast.success("Removed from the library");
+    onSuccess: (result, id) => {
+      toast.success(
+        result.fileDeleted
+          ? "Removed and deleted from storage"
+          : "Removed from the library",
+        result.fileDeleted ? undefined : { description: "The file stays online, so articles that show it keep working." }
+      );
       setDetailsId(null);
       setSelected((prev) => prev.filter((item) => item.id !== id));
       refresh();
@@ -175,7 +180,7 @@ export function useMediaLibrary({ selectable = false, multiple = false, maxSelec
     details,
     openDetails: (item: MediaResponse) => setDetailsId(item.id),
     closeDetails: () => setDetailsId(null),
-    coverUses: coverUses.data,
+    usage: usage.data,
     saveDetails: (changes: Parameters<typeof updateMedia>[1]) =>
       details && update.mutate({ id: details.id, changes }),
     isSaving: update.isPending,

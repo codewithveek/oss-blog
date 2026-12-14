@@ -21,7 +21,6 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   sentryEnvironment: { value: "production", enabled: false, encrypted: false },
   errorTracking: { value: "false", enabled: false, encrypted: false },
   performanceMonitoring: { value: "false", enabled: false, encrypted: false },
-  cloudinaryName: { value: "", enabled: false, encrypted: false },
   maxUploadSize: { value: "10", enabled: true, encrypted: false },
   defaultMediaFolder: { value: "uploads", enabled: true, encrypted: false },
   apiRateLimit: { value: "100", enabled: true, encrypted: false },
@@ -52,7 +51,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 export const PUBLIC_SETTING_KEYS = [
   "siteName", "siteDescription", "siteOpengraph", "siteFavicon", "siteLogo",
   "siteLogoMobile", "showSiteNameWithLogo", "maintenanceMode", "localPostAnalytics",
-  "emailFrom", "gaId", "gtmId", "cloudinaryName", "maxUploadSize", "defaultMediaFolder",
+  "emailFrom", "gaId", "gtmId", "maxUploadSize", "defaultMediaFolder",
   "socialX", "socialGithub", "socialLinkedin", "socialFacebook", "socialInstagram",
   "socialYoutube", "tutorialVideos",
 ] as const satisfies readonly (keyof typeof DEFAULT_SETTINGS)[];

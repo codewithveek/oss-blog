@@ -33,9 +33,14 @@ function DetailsBody({ media, library }: { media: MediaResponse; library: MediaL
   const [confirming, setConfirming] = useState(false);
   const { copied, copy } = useCopyToClipboard();
   const canEdit = can("media:edit");
-  const usedAsCover = library.coverUses ?? 0;
-  const coverLabel =
-    library.coverUses === undefined ? "…" : usedAsCover === 0 ? "None" : usedAsCover === 1 ? "1 article" : `${usedAsCover} articles`;
+  const usage = library.usage;
+  const articles = (count: number) => (count === 1 ? "1 article" : `${count} articles`);
+  const usedLabel = !usage
+    ? "…"
+    : [usage.coverUses && `cover of ${articles(usage.coverUses)}`, usage.contentUses && `in ${articles(usage.contentUses)}`]
+        .filter(Boolean)
+        .join(", ")
+        .replace(/^./, (c) => c.toUpperCase()) || "Not used";
 
   return (
     <>
@@ -71,7 +76,7 @@ function DetailsBody({ media, library }: { media: MediaResponse; library: MediaL
           <Fact label="Dimensions" value={media.width && media.height ? `${media.width} × ${media.height}` : "—"} />
           <Fact label="Folder" value={media.folder || "—"} />
           <Fact label="Uploaded" value={media.created_at ? format(new Date(media.created_at), "d MMM yyyy") : "—"} />
-          <Fact label="Cover of" value={coverLabel} />
+          <Fact label="Used" value={usedLabel} />
         </dl>
 
         <form
@@ -119,7 +124,7 @@ function DetailsBody({ media, library }: { media: MediaResponse; library: MediaL
             variant="ghost"
             className="mr-auto text-destructive hover:text-destructive"
             onClick={() => setConfirming(true)}
-            disabled={library.coverUses === undefined}
+            disabled={!usage}
           >
             <Trash2Icon />
             Remove
@@ -138,9 +143,14 @@ function DetailsBody({ media, library }: { media: MediaResponse; library: MediaL
         title="Remove this file from the library?"
         description={
           <>
-            {usedAsCover > 0 &&
-              `${usedAsCover === 1 ? "1 article uses" : `${usedAsCover} articles use`} it as a cover and will show no cover. `}
-            The file itself stays online, so images already placed inside articles keep working.
+            {usage?.coverUses
+              ? `${usage.coverUses === 1 ? "1 article uses" : `${usage.coverUses} articles use`} it as a cover and will show no cover. `
+              : ""}
+            {usage?.contentUses
+              ? `${articles(usage.contentUses)} ${usage.contentUses === 1 ? "shows" : "show"} it in the text, so the file stays online for ${usage.contentUses === 1 ? "it" : "them"}.`
+              : usage?.inStorage
+                ? "Nothing else uses it, so the file is also deleted from storage."
+                : "The file is hosted elsewhere and stays where it is."}
           </>
         }
         confirmLabel="Remove"
