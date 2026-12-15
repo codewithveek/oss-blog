@@ -39,6 +39,22 @@ const nextConfig = {
       ],
     };
   },
+  // The OAuth consent screen must never be framed, so another site can't
+  // trick someone into clicking "Allow access" (clickjacking).
+  async headers() {
+    return [
+      {
+        source: "/oauth/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          // same-origin, not no-referrer: no-referrer makes the consent form send
+          // "Origin: null", which the authorize endpoint refuses.
+          { key: "Referrer-Policy", value: "same-origin" },
+        ],
+      },
+    ];
+  },
   env: {
     // Origin only (no path); the base path is appended by getSiteUrl().
     NEXT_PUBLIC_SITE_URL:

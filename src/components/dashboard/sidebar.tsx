@@ -3,6 +3,7 @@ import Link from "next/link";
 import { NewPostButton } from "./new-post-button";
 import { usePathname } from "next/navigation";
 import {
+  BotIcon,
   ExternalLinkIcon,
   FileTextIcon,
   ImageIcon,
@@ -32,6 +33,7 @@ const icons: Record<DashboardIcon, LucideIcon> = {
   media: ImageIcon,
   comments: MessageSquareIcon,
   newsletter: MailIcon,
+  ai: BotIcon,
   settings: SettingsIcon,
 };
 

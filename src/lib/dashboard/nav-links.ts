@@ -9,6 +9,7 @@ export type DashboardIcon =
   | "media"
   | "comments"
   | "newsletter"
+  | "ai"
   | "settings";
 
 export interface DashboardNavItem {
@@ -27,6 +28,7 @@ const NAV_ITEMS: readonly DashboardNavItem[] = [
   { label: "Comments", href: "/dashboard/comments", icon: "comments", permission: "comments:moderate" },
   { label: "Newsletter", href: "/dashboard/newsletter", icon: "newsletter", permission: "newsletters:read" },
   { label: "Users", href: "/dashboard/users", icon: "users", permission: "users:read" },
+  { label: "AI & MCP", href: "/dashboard/ai", icon: "ai" },
   { label: "Settings", href: "/dashboard/settings", icon: "settings", permission: "settings:read" },
 ];
 

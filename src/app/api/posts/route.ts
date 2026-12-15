@@ -1,17 +1,7 @@
 import { getPaging, getPostListAccess } from "@/src/lib/auth/post-list-access";
-import { sanitizeStoredPostHtml } from "@/src/lib/content/sanitize";
-import { db } from "@/src/db";
-import { posts } from "@/src/db/schemas";
 import { checkPermission } from "@/src/lib/auth/check-permission";
-import { getSession } from "@/src/lib/auth/next-auth";
+import { createPost } from "@/src/lib/posts/manage";
 import { getPosts } from "@/src/lib/queries/posts";
-import { PostInsert } from "@/src/types";
-import {
-  calculateReadingTime,
-  decodeAndSanitizeHtml,
-  stripHtml,
-} from "@/src/utils";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
@@ -55,53 +45,30 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  return await checkPermission({ requiredPermission: "posts:create" }, async () => {
-    const {
-      title,
-      content,
-      summary,
-      slug,
-      featured_image_id,
-      status,
-      author_id,
-      visibility,
-      category_id,
-    } = await req.json();
-
+  return await checkPermission({ requiredPermission: "posts:create" }, async (user) => {
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") return NextResponse.json({ message: "Expected an object" }, { status: 400 });
     try {
-      const post = await db.transaction(async (tx) => {
-        const [insertResponse] = await tx
-          .insert(posts)
-          .values({
-            title,
-            content: content ? sanitizeStoredPostHtml(content) : content,
-            summary,
-            slug,
-            featured_image_id,
-            author_id,
-            status,
-            visibility,
-            category_id,
-            reading_time: calculateReadingTime(
-              stripHtml(decodeAndSanitizeHtml(content))
-            ),
-          })
-          .$returningId();
-        return await tx.query.posts.findFirst({
-          where: eq(posts.id, insertResponse.id),
-        });
-      });
-
-      return NextResponse.json({
-        data: post,
-        message: "Post created successfully",
-      });
-    } catch (error: any) {
-      return NextResponse.json({
-        data: null,
-        error: error?.message,
-        message: "Error creating post",
-      });
+      // The author is always the signed-in user, and publishing needs
+      // posts:publish (both used to be taken from the request body).
+      const result = await createPost(
+        { id: user?.id ?? "", permissions: user?.permissions ?? [] },
+        {
+          title: typeof body.title === "string" ? body.title : "",
+          content: typeof body.content === "string" ? body.content : undefined,
+          summary: typeof body.summary === "string" ? body.summary : null,
+          slug: typeof body.slug === "string" ? body.slug : undefined,
+          status: body.status === "published" ? "published" : "draft",
+          visibility: body.visibility === "private" ? "private" : "public",
+          category_id: Number.isInteger(body.category_id) ? body.category_id : null,
+          featured_image_id: Number.isInteger(body.featured_image_id) ? body.featured_image_id : null,
+        }
+      );
+      if (!result.ok) return NextResponse.json({ data: null, message: result.message }, { status: result.status });
+      return NextResponse.json({ data: result.data, message: "Post created successfully" });
+    } catch (error) {
+      console.error("Error creating post:", error);
+      return NextResponse.json({ data: null, message: "Error creating post" }, { status: 500 });
     }
   });
 }

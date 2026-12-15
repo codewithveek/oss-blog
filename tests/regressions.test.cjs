@@ -8,29 +8,48 @@ const operators = { eq: (...args) => args, or: (...args) => args, sql: () => 'co
 test('post creation returns the permission denial response', async () => {
   const denial = new Response('Unauthorized', { status: 401 });
   const route = loadModule('src/app/api/posts/route.ts', {
-    '@/src/db': {}, '@/src/db/schemas': schemas,
     '@/src/lib/auth/check-permission': { checkPermission: async () => denial },
-    '@/src/utils': {}, '@/src/lib/queries/posts': {}, '@/src/lib/content/sanitize': { sanitizeStoredPostHtml: (s) => s },
-    'drizzle-orm': operators,
+    '@/src/lib/auth/post-list-access': {}, '@/src/lib/queries/posts': {},
+    '@/src/lib/posts/manage': { createPost: () => assert.fail('must not create when denied') },
   });
   assert.equal(await route.POST({ json: () => assert.fail('must not parse denied request') }), denial);
 });
 
-test('post creation returns the inserted post response', async () => {
+test('post creation saves as the signed-in user and returns the post', async () => {
   const post = { id: 7, title: 'A post' };
+  let received;
   const route = loadModule('src/app/api/posts/route.ts', {
-    '@/src/db': { db: { transaction: (fn) => fn({
-      insert: () => ({ values: () => ({ $returningId: async () => [{ id: 7 }] }) }),
-      query: { posts: { findFirst: async () => post } },
-    }) } },
-    '@/src/db/schemas': schemas,
-    '@/src/lib/auth/check-permission': { checkPermission: async (_, handler) => handler() },
-    '@/src/utils': { calculateReadingTime: () => 1, stripHtml: (s) => s, decodeAndSanitizeHtml: (s) => s },
-    '@/src/lib/queries/posts': {}, '@/src/lib/content/sanitize': { sanitizeStoredPostHtml: (s) => s }, 'drizzle-orm': operators,
+    '@/src/lib/auth/check-permission': {
+      checkPermission: async (_, handler) => handler({ id: 'author-1', permissions: ['posts:create'] }),
+    },
+    '@/src/lib/auth/post-list-access': {}, '@/src/lib/queries/posts': {},
+    '@/src/lib/posts/manage': {
+      createPost: async (actor, input) => {
+        received = { actor, input };
+        return { ok: true, data: post };
+      },
+    },
   });
-  const response = await route.POST({ json: async () => ({ title: post.title, content: 'Text' }) });
+  const response = await route.POST({
+    json: async () => ({ title: post.title, content: 'Text', author_id: 'someone-else', status: 'published' }),
+  });
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).data, post);
+  // The author comes from the session, never the body; publishing is
+  // requested but createPost decides whether it's allowed.
+  assert.equal(received.actor.id, 'author-1');
+  assert.equal('author_id' in received.input, false);
+  assert.equal(received.input.status, 'published');
+});
+
+test('post creation passes on a refusal', async () => {
+  const route = loadModule('src/app/api/posts/route.ts', {
+    '@/src/lib/auth/check-permission': { checkPermission: async (_, handler) => handler({ id: 'a', permissions: [] }) },
+    '@/src/lib/auth/post-list-access': {}, '@/src/lib/queries/posts': {},
+    '@/src/lib/posts/manage': { createPost: async () => ({ ok: false, status: 403, message: 'No' }) },
+  });
+  const response = await route.POST({ json: async () => ({ title: 'x' }) });
+  assert.equal(response.status, 403);
 });
 
 test('dashboard middleware denies legacy tokens without permissions', () => {

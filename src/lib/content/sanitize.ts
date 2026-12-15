@@ -68,3 +68,12 @@ export function decodePostHtml(stored: string | null | undefined) {
 export function sanitizeStoredPostHtml(stored: string) {
   return encode(decodePostHtml(stored));
 }
+
+/**
+ * Plain (not entity-encoded) HTML from outside the editor, e.g. an AI app,
+ * in the stored format. Not decoded first, so "&lt;script&gt;" written as
+ * text stays text.
+ */
+export function storeRawPostHtml(html: string) {
+  return encode(sanitizePostHtml(html));
+}
