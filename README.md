@@ -9,9 +9,10 @@ Penstack is a modern, clean, and customizable blog platform built with Next.js, 
 The button clones the repo and prompts for the required environment variables (see [`.env.example`](.env.example)). After deploy:
 
 1. Set `NEXTAUTH_URL` and `NEXT_PUBLIC_SITE_URL` to the real deployment URL (e.g. `https://your-app.vercel.app`, or `https://example.com` when using a base path). If you serve under a sub-path, also set `NEXT_PUBLIC_BASE_PATH` (e.g. `/blog`) and redeploy.
-2. Run the database setup against your production DB: `pnpm db:migrate-published-at` (only for DBs with existing posts), then `pnpm db:push`, then `pnpm db:seeds`.
-3. `vercel.json` registers the scheduled jobs (`/api/schedules/auto-publish` every 5 min, `/api/schedules/daily-posts-views` daily). Vercel Cron sends `CRON_SECRET` automatically when it is set.
-4. Configure the R2 bucket CORS rule to allow uploads from your dashboard origin, and confirm `R2_PUBLIC_URL` serves media publicly.
+2. In Google Cloud Console, add the OAuth redirect URI for this deployment: `https://<your-origin><NEXT_PUBLIC_BASE_PATH>/api/auth/callback/google` (e.g. `https://your-app.vercel.app/api/auth/callback/google`, or `https://example.com/blog/api/auth/callback/google` when `NEXT_PUBLIC_BASE_PATH=/blog`).
+3. Run the database setup against your production DB: `pnpm db:migrate-published-at` (only for DBs with existing posts), then `pnpm db:push`, then `pnpm db:seeds`.
+4. Schedule the jobs with cron-job.org (or any scheduler) using `Authorization: Bearer <CRON_SECRET>`: `GET/POST /api/schedules/auto-publish` every 5 minutes, and `GET/POST /api/schedules/daily-posts-views` once a day.
+5. Configure the R2 bucket CORS rule to allow uploads from your dashboard origin, and confirm `R2_PUBLIC_URL` serves media publicly.
 
 ## 🌟 Features
 
