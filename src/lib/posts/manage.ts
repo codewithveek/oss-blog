@@ -5,7 +5,7 @@ import { revalidateTag } from "next/cache";
 import { db } from "@/src/db";
 import { categories, postTags, posts, tags } from "@/src/db/schemas";
 import { sanitizeStoredPostHtml } from "@/src/lib/content/sanitize";
-import { getPostUpdate } from "@/src/lib/content/post-update";
+import { getPostUpdate, publishedAtFor } from "@/src/lib/content/post-update";
 import { pickAvailableSlug } from "@/src/lib/editor/slug";
 import { getPostForEditing } from "@/src/lib/queries/post";
 import type { TPermissions } from "@/src/types";
@@ -81,6 +81,8 @@ export async function updatePost(
     }
   }
 
+  const now = new Date();
+  const publishedAt = publishedAtFor(post.status, update.status, now);
   await db
     .update(posts)
     .set({
@@ -94,7 +96,8 @@ export async function updatePost(
       ...("scheduled_at" in update && {
         scheduled_at: update.scheduled_at ? new Date(update.scheduled_at) : null,
       }),
-      updated_at: new Date(),
+      ...(publishedAt !== undefined && { published_at: publishedAt }),
+      updated_at: now,
     })
     .where(eq(posts.id, post.id));
   revalidatePosts();
@@ -148,6 +151,7 @@ export async function createPost(actor: PostActor, input: NewPost): Promise<Mana
       category_id: input.category_id ?? null,
       featured_image_id: input.featured_image_id ?? null,
       scheduled_at: input.scheduled_at ? new Date(input.scheduled_at) : null,
+      published_at: input.status === "published" ? new Date() : null,
       reading_time: readingTimeFor(content),
     })
     .$returningId();

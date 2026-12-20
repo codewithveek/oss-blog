@@ -19,6 +19,22 @@ const EDITABLE_FIELDS = [
 ] as const satisfies readonly (keyof PostInsert)[];
 
 type EditableField = (typeof EDITABLE_FIELDS)[number];
+
+/**
+ * The publish date after a status change: set when a post goes live,
+ * cleared when it stops being live, untouched otherwise (so editing a
+ * published post keeps its date). Returns undefined for "leave as is".
+ */
+export function publishedAtFor(
+  currentStatus: string | null | undefined,
+  nextStatus: string | null | undefined,
+  now: Date = new Date()
+): Date | null | undefined {
+  if (nextStatus === undefined || nextStatus === currentStatus) return undefined;
+  if (nextStatus === "published") return now;
+  if (currentStatus === "published") return null;
+  return undefined;
+}
 export type PostUpdate = Partial<Pick<PostInsert, EditableField>>;
 
 /**

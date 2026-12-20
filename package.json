@@ -10,6 +10,7 @@
     "db:push": "drizzle-kit push",
     "db:migrate": "drizzle-kit migrate",
     "db:gen": "drizzle-kit generate",
+    "db:migrate-published-at": "tsx scripts/migrate-published-at.ts",
     "db:create": "node -r dotenv/config scripts/create-db.mjs",
     "db:seeds": "tsx scripts/seed.ts",
     "db:seed-demo": "tsx scripts/seed-demo.ts",

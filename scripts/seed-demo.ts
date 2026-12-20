@@ -518,8 +518,8 @@ async function seed() {
         allow_comments: true,
         send_newsletter: false,
         created_at: date,
-        // published_at is generated from updated_at for published posts.
         updated_at: date,
+        published_at: date,
       })
       .$returningId();
 
@@ -615,6 +615,7 @@ async function seedShowcase(authorId: string, categoryId: number) {
     send_newsletter: false,
     created_at: date,
     updated_at: date,
+    published_at: date,
   });
   console.log("✅ Formatting showcase created");
 }

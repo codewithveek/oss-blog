@@ -473,6 +473,7 @@ async function main() {
           slug: "welcome-to-my-blog",
           author_id: adminUser?.auth_id as string,
           status: "published",
+          published_at: new Date(),
           category_id: 1,
           post_id: uuidv4(),
         });

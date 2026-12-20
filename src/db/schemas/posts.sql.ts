@@ -1,5 +1,5 @@
 import { IdGenerator } from "@/src/utils";
-import { relations, sql } from "drizzle-orm";
+import { relations } from "drizzle-orm";
 import {
   mysqlTable,
   int,
@@ -48,15 +48,13 @@ export const posts = mysqlTable(
     newsletter_sent_at: timestamp("newsletter_sent_at"),
     featured_image_id: int("featured_image_id"),
     created_at,
-    published_at: timestamp("published_at").generatedAlwaysAs(
-      sql`(
-        CASE 
-            WHEN status = 'published' THEN updated_at
-            ELSE NULL
-        END
-    )`,
-      { mode: "stored" }
-    ),
+    /**
+     * When the post went live. Set when it is published (or when a scheduled
+     * post goes out), kept while it is edited, cleared when it is unpublished.
+     * It used to be generated from updated_at, so every edit moved it; see
+     * scripts/migrate-published-at.ts.
+     */
+    published_at: timestamp("published_at"),
     updated_at: timestamp("updated_at").onUpdateNow().defaultNow(),
   },
   (table) => {

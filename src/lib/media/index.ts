@@ -65,11 +65,9 @@ export async function updateMedia(id: number, changes: MediaUpdate) {
  */
 export async function deleteMedia(id: number) {
   return db.transaction(async (tx) => {
-    // Keep updated_at as it is: published_at is derived from it, so a bump
-    // would change the article's publish date.
     await tx
       .update(posts)
-      .set({ featured_image_id: null, updated_at: sql`${posts.updated_at}` })
+      .set({ featured_image_id: null })
       .where(eq(posts.featured_image_id, id));
     const [result] = await tx.delete(medias).where(eq(medias.id, id));
     return result.affectedRows > 0;

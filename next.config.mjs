@@ -11,6 +11,10 @@ const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || "")
 const nextConfig = {
   agentRules: false,
   basePath: basePath ? `/${basePath}` : "",
+  // The cover generator reads its bundled fonts from disk at runtime.
+  outputFileTracingIncludes: {
+    "/api/og": ["./src/app/api/og/fonts/**"],
+  },
   turbopack: {
     root: import.meta.dirname,
   },

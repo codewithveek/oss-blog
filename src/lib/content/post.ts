@@ -21,6 +21,8 @@ export function getPostImage(post: AnyPost, size = { w: 1200, h: 800 }) {
       avatar: post?.author?.avatar,
       name: post?.author?.name,
       category: post?.category?.name,
+      // The title is shown next to the cover on the site; see /api/og.
+      variant: "cover",
       ...size,
     })}`)
   );
