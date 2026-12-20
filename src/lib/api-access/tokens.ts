@@ -50,50 +50,49 @@ export async function issueToken({
   return { id, secret };
 }
 
-/** A live token of one of the given kinds, by its secret. */
-export async function findLiveToken(secret: string, kinds: StoredKind[]) {
+/** A live token row for this secret, or null if missing, revoked or expired. */
+export async function findLiveToken(secret: string, kinds: readonly StoredKind[]) {
+  const now = new Date();
   return db.query.apiTokens.findFirst({
     where: and(
       eq(apiTokens.token_hash, hashSecret(secret)),
-      inArray(apiTokens.kind, kinds),
+      inArray(apiTokens.kind, [...kinds]),
       isNull(apiTokens.revoked_at),
-      or(isNull(apiTokens.expires_at), gt(apiTokens.expires_at, new Date()))
+      or(isNull(apiTokens.expires_at), gt(apiTokens.expires_at, now))
     ),
   });
 }
 
-/**
- * The person acting through a bearer token, or null. The owner is looked up
- * fresh (uncached) on every call, so a disabled account or a changed role
- * applies immediately.
- */
+/** Resolves a bearer token to the person and powers behind it. */
 export async function verifyAccessToken(secret: string): Promise<ApiActor | null> {
-  if (!/^ps[to]_[A-Za-z0-9_-]{20,}$/.test(secret)) return null;
-  const token = await findLiveToken(secret, ["personal", "oauth_access"]);
-  if (!token) return null;
+  const row = await findLiveToken(secret, ["personal", "oauth_access"]);
+  if (!row) return null;
 
-  const user = await findUserWithPermissions(token.user_id, false);
-  if (!user || user.auth_id !== token.user_id) return null;
+  const user = await findUserWithPermissions(row.user_id, false);
+  if (!user || user.auth_id !== row.user_id) return null;
   if (user.account_status && user.account_status !== "active") return null;
   if (!user.permissions.includes(API_ACCESS_PERMISSION)) return null;
 
-  if (!token.last_used_at || Date.now() - token.last_used_at.getTime() > LAST_USED_RESOLUTION_MS) {
-    await db.update(apiTokens).set({ last_used_at: new Date() }).where(eq(apiTokens.id, token.id)).catch(() => {});
+  const lastUsed = row.last_used_at?.getTime() ?? 0;
+  if (Date.now() - lastUsed > LAST_USED_RESOLUTION_MS) {
+    db.update(apiTokens)
+      .set({ last_used_at: new Date() })
+      .where(eq(apiTokens.id, row.id))
+      .catch(() => {});
   }
 
   return {
-    userId: token.user_id,
+    userId: row.user_id,
     email: user.email,
     name: user.name,
     permissions: user.permissions,
-    scopes: parseScopes(token.scopes),
-    tokenId: token.id,
-    clientId: token.client_id,
-    expiresAt: token.expires_at,
+    scopes: parseScopes(row.scopes),
+    tokenId: row.id,
+    clientId: row.client_id,
+    expiresAt: row.expires_at,
   };
 }
 
-/** A user's personal keys, newest first. Secrets are never returned. */
 export async function listPersonalTokens(userId: string) {
   return db
     .select({
@@ -104,20 +103,13 @@ export async function listPersonalTokens(userId: string) {
       created_at: apiTokens.created_at,
       last_used_at: apiTokens.last_used_at,
       expires_at: apiTokens.expires_at,
+      revoked_at: apiTokens.revoked_at,
     })
     .from(apiTokens)
-    .where(
-      and(
-        eq(apiTokens.user_id, userId),
-        eq(apiTokens.kind, "personal"),
-        isNull(apiTokens.revoked_at),
-        or(isNull(apiTokens.expires_at), gt(apiTokens.expires_at, new Date()))
-      )
-    )
-    .orderBy(desc(apiTokens.created_at), desc(apiTokens.id));
+    .where(and(eq(apiTokens.user_id, userId), eq(apiTokens.kind, "personal")))
+    .orderBy(desc(apiTokens.created_at));
 }
 
-/** Apps the user has connected with OAuth and not disconnected. */
 export async function listConnectedApps(userId: string) {
   const rows = await db
     .select({
@@ -175,11 +167,4 @@ export async function revokeBySecret(secret: string) {
     .update(apiTokens)
     .set({ revoked_at: new Date() })
     .where(and(eq(apiTokens.token_hash, hashSecret(secret)), isNull(apiTokens.revoked_at)));
-}
-
-/** Removes expired OAuth tokens; personal keys stay listed until revoked. */
-export async function deleteExpiredOAuthTokens() {
-  await db
-    .delete(apiTokens)
-    .where(and(inArray(apiTokens.kind, ["oauth_access", "oauth_refresh"]), lt(apiTokens.expires_at, new Date())));
 }

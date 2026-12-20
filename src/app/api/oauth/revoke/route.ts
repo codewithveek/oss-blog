@@ -1,10 +1,13 @@
 import { revokeBySecret } from "@/src/lib/api-access/tokens";
 import { OAUTH_CORS_HEADERS } from "@/src/lib/api-access/urls";
+import { clientIp, rateLimit, rateLimitResponse } from "@/src/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 /** RFC 7009 token revocation. Always 200, so it reveals nothing about tokens. */
 export async function POST(request: Request) {
+  const retry = rateLimit(`oauth:revoke:${clientIp(request.headers)}`, { limit: 60, windowMs: 60_000 });
+  if (retry) return rateLimitResponse(retry, { ...OAUTH_CORS_HEADERS, "Cache-Control": "no-store" });
   const type = request.headers.get("content-type") ?? "";
   const params = type.includes("application/json")
     ? new URLSearchParams(Object.entries((await request.json().catch(() => ({}))) ?? {}).map(([k, v]) => [k, String(v)]))

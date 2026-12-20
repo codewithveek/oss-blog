@@ -2,6 +2,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import type { ApiActor } from "@/src/lib/api-access/scopes";
 import { verifyAccessToken } from "@/src/lib/api-access/tokens";
 import { bearerChallenge, mcpUrl, OAUTH_CORS_HEADERS, publicBaseUrl } from "@/src/lib/api-access/urls";
+import { clientIp, rateLimit, rateLimitResponse } from "@/src/lib/rate-limit";
 import { createBlogMcpServer } from "@/src/lib/mcp/server";
 
 export const dynamic = "force-dynamic";
@@ -43,12 +44,19 @@ function unauthorized(baseUrl: string, message: string, invalidToken: boolean) {
 
 async function serve(request: Request) {
   const baseUrl = publicBaseUrl(request);
+  const ip = clientIp(request.headers);
   const header = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(\S+)$/i.exec(header);
   if (!match) return unauthorized(baseUrl, "Sign in to connect to this blog.", false);
 
+  // Cap by IP before verifying, and by token after, to limit brute force and abuse.
+  const ipRetry = rateLimit(`mcp:ip:${ip}`, { limit: 120, windowMs: 60_000 });
+  if (ipRetry) return withCors(rateLimitResponse(ipRetry, OAUTH_CORS_HEADERS));
+
   const actor = await verifyAccessToken(match[1]);
   if (!actor) return unauthorized(baseUrl, "The token is invalid, expired or revoked.", true);
+  const tokenRetry = rateLimit(`mcp:token:${actor.tokenId}`, { limit: 300, windowMs: 60_000 });
+  if (tokenRetry) return withCors(rateLimitResponse(tokenRetry, OAUTH_CORS_HEADERS));
 
   const response = await handler.fetch(request, {
     authInfo: {

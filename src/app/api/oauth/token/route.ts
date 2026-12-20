@@ -1,6 +1,7 @@
 import { exchangeAuthorizationCode, OAuthError, refreshAccessToken } from "@/src/lib/api-access/oauth";
 import { sameResource } from "@/src/lib/api-access/oauth-rules";
 import { mcpUrl, OAUTH_CORS_HEADERS, publicBaseUrl } from "@/src/lib/api-access/urls";
+import { clientIp, rateLimit, rateLimitResponse } from "@/src/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,8 @@ async function readParams(request: Request) {
 
 /** OAuth 2.1 token endpoint: authorization_code (with PKCE) and refresh_token. */
 export async function POST(request: Request) {
+  const retry = rateLimit(`oauth:token:${clientIp(request.headers)}`, { limit: 60, windowMs: 60_000 });
+  if (retry) return rateLimitResponse(retry, NO_STORE);
   const params = await readParams(request);
   const clientId = params.get("client_id") ?? "";
   if (!clientId) return oauthError("invalid_client", "client_id is required", 401);

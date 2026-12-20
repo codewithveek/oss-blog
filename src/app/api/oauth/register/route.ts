@@ -1,6 +1,7 @@
 import { registerClient } from "@/src/lib/api-access/oauth";
 import { parseClientRegistration } from "@/src/lib/api-access/oauth-rules";
 import { OAUTH_CORS_HEADERS } from "@/src/lib/api-access/urls";
+import { clientIp, rateLimit, rateLimitResponse } from "@/src/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
  * grants nothing: the person still signs in and approves the app.
  */
 export async function POST(request: Request) {
+  const retry = rateLimit(`oauth:register:${clientIp(request.headers)}`, { limit: 20, windowMs: 60 * 60_000 });
+  if (retry) return rateLimitResponse(retry, { ...OAUTH_CORS_HEADERS, "Cache-Control": "no-store" });
   const body = await request.json().catch(() => null);
   const registration = parseClientRegistration(body);
   if ("error" in registration) {
