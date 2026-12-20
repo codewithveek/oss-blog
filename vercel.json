@@ -1,0 +1,12 @@
+﻿{
+  "crons": [
+    {
+      "path": "/api/schedules/auto-publish",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/schedules/daily-posts-views",
+      "schedule": "0 1 * * *"
+    }
+  ]
+}

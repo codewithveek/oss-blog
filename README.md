@@ -2,6 +2,17 @@
 
 Penstack is a modern, clean, and customizable blog platform built with Next.js, featuring robust analytics, user management, and content creation capabilities.
 
+## Deploy to Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Flucky-victory1%2Fnextjs-chakra-blog&env=DB_NAME,DB_PORT,DB_USER_NAME,DB_USER_PASS,DB_HOST,DB_SSL_CONFIG,R2_ACCOUNT_ID,R2_BUCKET,R2_ACCESS_KEY_ID,R2_SECRET_ACCESS_KEY,R2_PUBLIC_URL,NEXTAUTH_URL,NEXTAUTH_SECRET,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET,ADMIN_EMAIL,ADMIN_PASSWORD,NEXT_PUBLIC_SITE_URL,CRON_SECRET,ENCRYPTION_KEY&envDescription=Required%20values%20for%20Penstack.%20Set%20NEXTAUTH_URL%20and%20NEXT_PUBLIC_SITE_URL%20to%20your%20deployment%20origin%20(e.g.%20https%3A%2F%2Fyour-app.vercel.app).%20Optional%3A%20NEXT_PUBLIC_BASE_PATH%20(e.g.%20%2Fblog).&envLink=https%3A%2F%2Fgithub.com%2Flucky-victory1%2Fnextjs-chakra-blog%2Fblob%2Fmain%2F.env.example&project-name=penstack-blog&repository-name=penstack-blog)
+
+The button clones the repo and prompts for the required environment variables (see [`.env.example`](.env.example)). After deploy:
+
+1. Set `NEXTAUTH_URL` and `NEXT_PUBLIC_SITE_URL` to the real deployment URL (e.g. `https://your-app.vercel.app`, or `https://example.com` when using a base path). If you serve under a sub-path, also set `NEXT_PUBLIC_BASE_PATH` (e.g. `/blog`) and redeploy.
+2. Run the database setup against your production DB: `pnpm db:migrate-published-at` (only for DBs with existing posts), then `pnpm db:push`, then `pnpm db:seeds`.
+3. `vercel.json` registers the scheduled jobs (`/api/schedules/auto-publish` every 5 min, `/api/schedules/daily-posts-views` daily). Vercel Cron sends `CRON_SECRET` automatically when it is set.
+4. Configure the R2 bucket CORS rule to allow uploads from your dashboard origin, and confirm `R2_PUBLIC_URL` serves media publicly.
+
 ## 🌟 Features
 
 ### Content Management
