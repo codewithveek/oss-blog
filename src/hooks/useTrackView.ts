@@ -1,9 +1,9 @@
-import { withBasePath } from "@/src/lib/base-path";
+﻿import { withBasePath } from "@/src/lib/base-path";
 import { useCallback, useEffect, useRef } from "react";
 
 export const useTrackView = (postId: number) => {
   const timeSpentRef = useRef<number>(0);
-  const startTimeRef = useRef<number>(Date.now());
+  const startTimeRef = useRef<number>(0);
   const isTrackingRef = useRef<boolean>(false);
 
   const trackView = useCallback(async () => {
@@ -35,6 +35,7 @@ export const useTrackView = (postId: number) => {
   }, [postId]);
 
   useEffect(() => {
+    startTimeRef.current = Date.now();
     const initialTrackTimeout = setTimeout(() => trackView(), 1000);
 
     const handleVisibilityChange = () => {

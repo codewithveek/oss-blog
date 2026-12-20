@@ -1,5 +1,5 @@
-"use client";
-import { useEffect, useState } from "react";
+﻿"use client";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { createComment, fetchComments } from "@/src/services/comments";
@@ -18,7 +18,12 @@ export function useComments(postId: string) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const queryKey = ["comments", postId];
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const saved = localStorage.getItem(DRAFT_KEY);
+    if (saved) localStorage.removeItem(DRAFT_KEY);
+    return saved || "";
+  });
   const [needsSignIn, setNeedsSignIn] = useState(false);
 
   const { data: comments = [], isPending: isLoading } = useQuery({
@@ -35,14 +40,6 @@ export function useComments(postId: string) {
     },
     onError: (error) => toast.error(error.message),
   });
-
-  useEffect(() => {
-    const saved = localStorage.getItem(DRAFT_KEY);
-    if (saved) {
-      setDraft(saved);
-      localStorage.removeItem(DRAFT_KEY);
-    }
-  }, []);
 
   function submit() {
     const content = draft.trim();

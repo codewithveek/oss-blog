@@ -1,5 +1,5 @@
-"use client";
-import { useState, useEffect, useCallback, useMemo } from "react";
+﻿"use client";
+import { useState, useCallback, useMemo } from "react";
 import { PostInsert, PostSelect, UserSelect } from "@/src/types";
 import TurndownService from "turndown";
 import { useQuery } from "@tanstack/react-query";
@@ -8,32 +8,25 @@ import axios from "axios";
 
 export function useHTMLToMarkdownConverter() {
   const [html, setHtml] = useState("");
-  const [markdown, setMarkdown] = useState("");
-  const turndownService = useMemo(() => new TurndownService(), []);
-
-  useEffect(() => {
-    turndownService.addRule("heading", {
+  const turndownService = useMemo(() => {
+    const service = new TurndownService();
+    service.addRule("heading", {
       filter: ["h1", "h2", "h3", "h4", "h5", "h6"],
-      replacement: function (content, node, options) {
+      replacement(content, node) {
         const hLevel = +node.nodeName.charAt(1);
         const hPrefix = "#".repeat(hLevel);
         return `\n${hPrefix} ${content}\n`;
       },
     });
-
-    turndownService.addRule("paragraph", {
+    service.addRule("paragraph", {
       filter: "p",
-      replacement: function (content) {
+      replacement(content) {
         return `\n${content}\n`;
       },
     });
-  }, [turndownService]);
-
-  useEffect(() => {
-    if (html) {
-      setMarkdown(turndownService.turndown(html));
-    }
-  }, [html, turndownService]);
+    return service;
+  }, []);
+  const markdown = useMemo(() => (html ? turndownService.turndown(html) : ""), [html, turndownService]);
 
   const updateHtml = useCallback(
     (newHtml: string) => {
