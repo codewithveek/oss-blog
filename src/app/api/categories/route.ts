@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/src/db";
 import { categories, posts } from "@/src/db/schemas/posts.sql";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { checkPermission } from "@/src/lib/auth/check-permission";
 import { revalidateTag } from "next/cache";
 
@@ -12,14 +12,11 @@ export async function GET(req: NextRequest) {
   const sort = ["name", "popular"].includes(searchParams.get("sort") || "")
     ? searchParams.get("sort")
     : "name";
-  const hasPostsOnly = searchParams.get("hasPostsOnly") === "true" || true;
+  const hasPostsOnly = searchParams.get("hasPostsOnly") === "true";
   const offset = (page - 1) * limit;
 
   try {
     let totalQuery;
-    db.select({ count: sql<number>`count(distinct ${categories.id})` }).from(
-      categories
-    );
 
     if (hasPostsOnly) {
       totalQuery = db
