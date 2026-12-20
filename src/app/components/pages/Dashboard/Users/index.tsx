@@ -109,9 +109,7 @@ export default function UsersDashboard() {
                         <StatusBadge tone={statusTone[user.account_status ?? "active"] ?? "neutral"}>
                           {user.account_status === "inactive" ? "deactivated" : user.account_status ?? "active"}
                         </StatusBadge>
-                        {user.auth_type === "local" && !user.email_verified && (
-                          <span className="ml-2 text-xs text-warning">unverified</span>
-                        )}
+
                       </td>
                       <td className="hidden px-4 py-3 capitalize text-muted-foreground lg:table-cell">
                         {user.auth_type === "local" ? "Password" : user.auth_type}

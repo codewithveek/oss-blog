@@ -57,6 +57,7 @@ export async function createUser({
         password: hashedPassword,
         username: await generateUniqueUsername(username),
         auth_type: "local",
+        email_verified: true,
         // Looked up by name: a hard-coded id gave new accounts the
         // moderator role, with dashboard access.
         role_id: await getSelfSignupRoleId(),

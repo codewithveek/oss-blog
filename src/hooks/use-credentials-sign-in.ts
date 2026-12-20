@@ -40,10 +40,6 @@ export function useCredentialsSignIn(callbackUrl?: string) {
 
     if (result?.error) {
       setIsPending(false);
-      if (result.error === AUTH_MESSAGES.unverifiedEmail) {
-        router.push(`/auth/verify?email=${encodeURIComponent(login)}`);
-        return;
-      }
       setError(describeAuthError(result.error));
       return;
     }

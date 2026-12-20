@@ -32,25 +32,7 @@ async function main() {
 
     console.log("✅Categories created");
 
-    console.log("Creating tags...");
-    const seedTags = [
-      { name: "Technology", slug: "technology" },
-      { name: "Next.JS", slug: "next-js" },
-      { name: "Beginner", slug: "beginner" },
-      { name: "Programming", slug: "programming" },
-    ];
-
-    await Promise.all(
-      seedTags.map((tag) =>
-        db
-          .insert(tags)
-          .values(tag)
-          .onDuplicateKeyUpdate({
-            set: { name: tag.name, slug: tag.slug },
-          })
-      )
-    );
-    console.log("✅Tags created");
+    console.log("? Base categories ready");
 
     const seedRoles = [
       { name: "admin", description: "Full access to all features" },
@@ -466,21 +448,6 @@ async function main() {
       const adminUser = await db.query.users.findFirst({
         where: eq(users.email, adminEmail),
       });
-      try {
-        await db.insert(posts).values({
-          title: "Welcome to my blog",
-          content: "This is your first post, edit or delete it",
-          slug: "welcome-to-my-blog",
-          author_id: adminUser?.auth_id as string,
-          status: "published",
-          published_at: new Date(),
-          category_id: 1,
-          post_id: uuidv4(),
-        });
-        console.log("✅ Post created successfully");
-      } catch (error) {
-        console.log("Error creating post:", error);
-      }
     } else {
       console.log("Admin user already exists");
     }

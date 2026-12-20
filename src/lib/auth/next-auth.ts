@@ -196,13 +196,6 @@ const authOptions: AuthOptions = {
           throw new Error(AUTH_MESSAGES.accountDisabled);
         }
 
-        if (
-          account?.provider === "credentials" &&
-          !existingUser.email_verified
-        ) {
-          throw new Error(AUTH_MESSAGES.unverifiedEmail);
-        }
-
         return true;
       }
 

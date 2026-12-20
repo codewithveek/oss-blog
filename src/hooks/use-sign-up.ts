@@ -1,24 +1,29 @@
 "use client";
 import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { withBasePath } from "@/src/lib/base-path";
-import { registerAccount, sendVerificationEmail } from "@/src/services/auth";
+import { registerAccount } from "@/src/services/auth";
 
-/** Creates a password account, sends the verification email, then explains what's next. */
+/** Creates a password account and signs it in. Email verification is disabled. */
 export function useSignUp() {
-  const router = useRouter();
-
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: async (input: { name: string; email: string; password: string }) => {
       const email = input.email.trim().toLowerCase();
+      const password = input.password;
       await registerAccount({ ...input, name: input.name.trim(), email });
-      // The account exists now; a failed email can be resent from the next screen.
-      await sendVerificationEmail(email).catch(() => undefined);
-      return email;
+      const result = await signIn("credentials", {
+        emailOrUsername: email,
+        password,
+        redirect: false,
+        callbackUrl: withBasePath("/"),
+      });
+      if (result?.error) {
+        throw new Error("Account created, but sign-in failed. Try logging in.");
+      }
+      return result?.url || withBasePath("/");
     },
-    onSuccess: (email) => {
-      router.push(`/auth/verify?email=${encodeURIComponent(email)}&sent=1`);
+    onSuccess: (url) => {
+      window.location.assign(url);
     },
   });
 
